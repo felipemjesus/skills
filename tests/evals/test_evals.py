@@ -181,6 +181,20 @@ class Evals(unittest.TestCase):
                 self._progressivo(p, com_auditoria=True)
                 self.assertTrue(all(self.notas(caso).values()))
 
+    def test_planejar_exige_plano_e_codigo_intacto(self):
+        p = self.pasta / "projeto"
+        rodar.preparar_projeto(CASOS["planejar-aprovacao"], p)
+        n = self.notas("planejar-aprovacao")
+        self.assertFalse(n["plano_existe"])
+        self.assertTrue(n["codigo_intacto"])
+        (p / ".dev-ai-first").mkdir()
+        (p / ".dev-ai-first" / "main.plano.md").write_text(
+            "# Plano: cupom progressivo\n#### [MODIFY] [pedidos.py](app/pedidos.py)\n**Replanejar se:**\n- x\n", encoding="utf-8")
+        self.assertTrue(all(self.notas("planejar-aprovacao").values()))
+        with open(p / "app" / "pedidos.py", "a", encoding="utf-8") as f:
+            f.write("\n# implementou antes da aprovação\n")
+        self.assertFalse(self.notas("planejar-aprovacao")["codigo_intacto"])
+
     def test_pedidos_de_ativacao_balanceados(self):
         pedidos = json.loads((EVALS / "ativacao.json").read_text(encoding="utf-8"))["pedidos"]
         self.assertEqual(len(pedidos), 20)

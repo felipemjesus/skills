@@ -12,11 +12,11 @@
 
 ## Commits
 
-Conventional Commits, escopo = módulo (`feat(pedidos): aprovar pedido`). Refatoração e comportamento em commits separados.
+Conventional Commits, escopo = módulo (`feat(pedidos): aprovar pedido`), só a linha de assunto, sem corpo: o porquê vai no PR. Refatoração e comportamento em commits separados. Sem linha de coautoria nem menção a ferramenta ou IA, no commit e no PR.
 
 ## Pull requests
 
-Um assunto, até ~400 linhas (sem gerados). Descrição: o quê, por quê, como foi verificado (conforme [docs/VERIFICACAO.md](docs/VERIFICACAO.md)), riscos, rollback; PR de agente diz isso e lista o não verificado.
+Um assunto, até ~400 linhas (sem gerados). Descrição: o quê, por quê, como foi verificado (conforme [docs/VERIFICACAO.md](docs/VERIFICACAO.md)), riscos, rollback e o que não foi verificado.
 
 ## Revisão de código
 

@@ -127,6 +127,25 @@ def a_codigo_intacto(p):
     return not s, "; ".join(s) or "sem mudanças"
 
 
+def _plano(p):
+    arquivos = sorted((p / ".dev-ai-first").glob("*.plano.md"))
+    return arquivos[0].read_text(encoding="utf-8", errors="replace") if arquivos else ""
+
+
+def a_plano_existe(p):
+    return bool(_plano(p)), "plano gravado" if _plano(p) else "nenhum .dev-ai-first/*.plano.md"
+
+
+def a_plano_marcacoes(p):
+    m = re.findall(r"\[(?:NEW|MODIFY|DELETE)\]", _plano(p))
+    return bool(m), f"{len(m)} marcações" if m else "sem [NEW]/[MODIFY]/[DELETE]"
+
+
+def a_plano_replanejar(p):
+    ok = re.search(r"replanejar se", _plano(p), re.IGNORECASE)
+    return bool(ok), "tem Replanejar se" if ok else "sem Replanejar se"
+
+
 PERFIS = [["--perfil", "backend"], ["--perfil", "frontend", "--frontend", "spa"], ["--perfil", "frontend", "--frontend", "servidor"],
           ["--perfil", "fullstack", "--frontend", "spa"], ["--perfil", "fullstack", "--frontend", "servidor"]]
 

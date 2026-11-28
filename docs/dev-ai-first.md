@@ -95,7 +95,7 @@ O `SKILL.md` carrega só a referência do modo em uso. O kit completo em `assets
 
 ## Como evoluiu
 
-A skill é a última etapa de um trabalho de cerca de 9 dias (28/10 a 05/11), feito com o Claude Code.
+A skill é a última etapa de um trabalho de cerca de 9 dias (28/10 a 05/11).
 
 ### 1. Do princípio ao kit (28/10 a 01/11)
 
