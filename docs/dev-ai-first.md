@@ -33,7 +33,7 @@ Princípios que valem em todos os modos:
 - **O projeto manda.** Depois de preparado, as regras estão no `AGENTS.md` do projeto; a skill conduz o processo e não repete as regras.
 - **Fato se busca, decisão se pergunta.** Nunca inventa regra de negócio, meta, limite ou dono.
 - **Nada irreversível sem pedido:** não commita, não dá push, não sobrescreve arquivo, não instala dependência, não muda CI ou lint sozinha.
-- **Pronto é evidência:** comando rodado e o que ele mostrou, mais o que não foi verificado.
+- **Pronto é evidência:** comando rodado e o que ele mostrou, mais o que não foi verificado. Cada afirmação do relato diz se foi medida, inferida ou suposta.
 - **Estado em arquivo:** a demanda fica em `.dev-ai-first/<branch>.md` (fora do versionamento), para outra sessão continuar.
 
 ## Como usar
@@ -295,6 +295,27 @@ O [aihero.dev](https://www.aihero.dev) e o [mattpocock/skills](https://github.co
 | **3.2.0 × 3.3.0, pareado na mesma janela** | **100% · 100%** | **−8,6%** | **−1,4%** |
 
 A diferença entre as duas linhas é a lição de método: **a mesma versão variou cerca de 20% em tokens entre janelas de tempo.** Quase tudo era leitura de cache, que custa pouco. Comparação de custo agora é sempre pareada ([avaliacao.md](avaliacao.md)).
+
+### 9. Ideias de um guia de economia de limite (28/11)
+
+Um [guia de 15 dicas](https://x.com/0xShoopy/status/2120510217741861073) para gastar menos do limite com agentes de código. Plano antes, critério de pronto, prova rodando, AGENTS.md curto e uma demanda por conversa já estavam na skill. Entrou o que faltava:
+
+- **Rótulo em cada afirmação do relato:** medido, inferido ou suposto (ideia da Lauren Tan). "Deve funcionar" deixa de passar como pronto.
+- **Sessão nova depois do plano aprovado,** quando a conversa ficou longa: o `retomar` continua pelo arquivo da tarefa.
+- **Item 10 no plano IA first:** formatador e lint rodando sozinhos depois de cada edição, e os comandos de verificação liberados sem pedir permissão.
+- **Retro:** instrução repetida em sessões diferentes vira comando ou skill do projeto.
+
+Ficou de fora o que é da ferramenta e não do processo: escolha de modelo e de esforço por tarefa, modo rápido e cache.
+
+**Reteste:** 8 casos, 1 execução, só com a skill, pareado na mesma janela.
+
+| Comparação | Acerto | Tokens | Custo (US$) |
+|---|---|---|---|
+| 3.4.0 × 3.5.0 | 100% · 100% | −1,6% | −1,0% (2,16 → 2,14) |
+
+Os relatos da 3.4.0 já usavam "medido" e "inferido" às vezes; na 3.5.0 o rótulo vem em cada critério, sem relato mais longo.
+
+**Experimento: leitura delegada a subagente.** Testei uma regra no entregar: em código desconhecido com mais de ~10 arquivos para ler, delegar a leitura a um subagente só de leitura. Num backend real de cerca de 2 mil arquivos, com uma demanda que atravessa vários módulos e pede plano para aprovação, foram 2 execuções por versão com a ferramenta de subagente liberada. Nenhuma das 4 delegou, nem a que leu 31 arquivos. O custo (US$ 0,56 a 0,69) e o contexto principal (109 a 118 mil tokens) ficaram iguais. A regra depende de uma contagem que o agente só sabe depois de ler, e saiu: linha que não muda o comportamento só ocupa contexto.
 
 ## Próximos passos
 

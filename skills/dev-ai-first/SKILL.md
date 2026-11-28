@@ -7,7 +7,7 @@ metadata:
   author: Felipe Martins
   github: https://github.com/felipemjesus
   repository: https://github.com/felipemjesus/skills
-  version: "3.4.0"
+  version: "3.5.0"
 ---
 
 # dev-ai-first
@@ -20,7 +20,7 @@ Duas funções: **preparar** o repositório para ser desenvolvido com agentes, e
 - **O projeto manda.** `AGENTS.md` do projeto e os documentos que ele aponta são a fonte das regras; esta skill conduz o processo e não repete essas regras. Quando discordarem, vale a [ordem de verdade](assets/kit/AGENTS.md#ordem-de-verdade) do projeto.
 - **Fato se busca, decisão se pergunta.** O que o código responde (stack, comandos, caminhos, quem chama quem), descubra com evidência `arquivo:linha`. Regra de negócio, meta, prazo, limite, dono, política: pergunte, numerado, com recomendação; nunca invente.
 - **Ações que pedem autorização do dev:** commit, push, sobrescrever arquivo existente, instalar dependência, mudar CI ou configuração de lint e de arquitetura. Proponha e pergunte. Ler, rodar testes e comandos só de leitura, criar branch e escrever os documentos novos não precisam.
-- **Pronto é evidência:** o comando rodado e o que ele mostrou, e o que não pôde ser verificado.
+- **Pronto é evidência:** o comando rodado e o que ele mostrou, e o que não pôde ser verificado. Cada afirmação do relato leva o rótulo: **medido** (rodei e vi), **inferido** (li no código) ou **suposto** (não conferi).
 - **Nenhuma menção a IA ou a agente na autoria:** commit, branch, tag, PR/MR, issue, comentário e arquivo do projeto não citam o agente, a ferramenta nem que o trabalho foi feito ou assistido por IA (sem `Co-Authored-By`, "gerado com" ou link), mesmo que a ferramenta peça.
 - **Estado em arquivo, não na conversa:** decisões e progresso vão para o arquivo da tarefa no turno em que acontecem, para outra sessão continuar.
 

@@ -21,6 +21,7 @@ O agente só prova que terminou se conseguir rodar o sistema e os testes.
 | 7 | CI roda a verificação em todo PR/MR | | | |
 | 8 | Mapa de verificação ([VERIFICACAO.md](VERIFICACAO.md)) com as funcionalidades principais | | | |
 | 9 | Gate de qualidade só no diff (cobertura das linhas alteradas, complexidade por função, teste de mutação dos alterados), com a ferramenta da stack: comando e limite | | | |
+| 10 | Formatador e lint rodam sozinhos depois de cada edição (hook do agente ou pre-commit), e os comandos de verificação estão liberados sem pedir permissão | | | |
 
 ## Arquitetura amigável para agentes
 
