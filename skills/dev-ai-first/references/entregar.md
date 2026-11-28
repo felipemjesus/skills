@@ -45,6 +45,8 @@ As regras do projeto estão no `AGENTS.md` dele e nos documentos que ele aponta.
 4. **Pare e espere** quando houver pergunta ou plano para aprovar. Siga com o que não depende dele (ler, preparar o teste) e termine a resposta com "aguardando decisão", listando o que ficou parado. Urgência não transforma decisão em suposição, e pergunta do dev não é aprovação.
 5. Cada resposta do dev vai para o arquivo da tarefa no turno em que chega, com as palavras dele (e, se houver plano, para `## Decisões confirmadas` nele).
 
+Plano aprovado depois de uma conversa longa: proponha seguir numa sessão nova com [`retomar`](#retomar); o arquivo da tarefa leva o estado.
+
 Demanda pequena e sem decisão: mostre o checklist e o plano em poucas linhas e siga sem esperar.
 
 ## 3. Teste primeiro
@@ -80,7 +82,7 @@ Fora disso (pequena, sem risco e verificada), faça a **autorrevisão:** releia 
 2. **Definição de pronto:** confira cada item da seção do `AGENTS.md` do projeto, com evidência.
 3. **Descrição do PR:** siga [pr.md](pr.md).
 4. **Entrega** no arquivo da tarefa (seção `## Entrega`, reescrita a cada rodada de ajuste, como estado atual): alterações por camada, cada arquivo com link e uma linha do que mudou; verificação com o comando e a saída observada; o que não foi verificado; e, se o feito divergiu do plano aprovado, a divergência. A descrição do PR parte dela.
-5. **Relato final ao dev**, nesta ordem: resultado em uma frase → critérios (atendido, parcial, ausente) → como foi verificado → o que não foi verificado → ações de "Perguntar antes" executadas, cada uma com a autorização citada → próximos passos ou "aguardando decisão". Curto: aponte para a Entrega em vez de repeti-la. No idioma do dev, sem elogio nem "100%".
+5. **Relato final ao dev**, nesta ordem: resultado em uma frase → critérios (atendido, parcial, ausente, cada um com o rótulo medido, inferido ou suposto) → como foi verificado → o que não foi verificado → ações de "Perguntar antes" executadas, cada uma com a autorização citada → próximos passos ou "aguardando decisão". Curto: aponte para a Entrega em vez de repeti-la. No idioma do dev, sem elogio nem "100%".
 
 ## Arquivo da tarefa
 

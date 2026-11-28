@@ -16,6 +16,7 @@ Sem arquivo da tarefa nem histórico útil, diga isso e pergunte ao dev o que in
 |---|---|
 | erro que uma máquina pegaria (tipo, import proibido, formato, teste pulado) | um check: lint, hook, teste de arquitetura ou CI, com o comando; vira demanda no `docs/IA_FIRST.md` |
 | decisão de julgamento que o dev corrigiu e que vai se repetir | uma linha nas regras inegociáveis do `AGENTS.md` (com `arquivo:linha`), ou no documento de padrões que o `AGENTS.md` aponta |
+| o dev repetiu a mesma instrução em sessões diferentes | um comando ou skill do projeto, com o texto proposto |
 | o agente demorou para achar algo | um ponteiro curto no `AGENTS.md`: "quando X, leia Y" |
 | linha do `AGENTS.md` que não mudou nada na sessão, ou que o código já mostra | remoção |
 | o agente não tinha como ver ou rodar algo (log, banco de teste, comando) | demanda de acesso no `docs/IA_FIRST.md` |
