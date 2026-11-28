@@ -5,7 +5,7 @@ Quem revisa não é quem escreveu. A revisão roda num subagente (no Claude Code
 ## Montar o pedido de revisão
 
 O pedido é autossuficiente e leva **só**:
-1. A demanda literal e a tabela de critérios e decisões (do arquivo da tarefa ou do design doc). Sem arquivo da tarefa (`/dev-ai-first revisar` avulso): pergunte ao dev o que a mudança devia fazer, ou use a descrição do PR.
+1. A demanda literal e a tabela de critérios e decisões (do arquivo da tarefa, do plano ou do design doc), com o "Fora do escopo" do plano. Sem arquivo da tarefa (`/dev-ai-first revisar` avulso): pergunte ao dev o que a mudança devia fazer, ou use a descrição do PR.
 2. O intervalo do diff: `git diff <branch principal>...HEAD`, mais as alterações não commitadas, se houver.
 3. Onde estão as regras: `AGENTS.md`, `docs/CHECKLIST_DESIGN.md`, `CONTRIBUTING.md` (seção "Revisão de código"), `ARCHITECTURE.md` §4.1 do projeto, e a seção [Critérios gerais](#critérios-gerais) abaixo para o que o projeto não define.
 

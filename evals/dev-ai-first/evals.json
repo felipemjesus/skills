@@ -247,6 +247,32 @@
           "text": "Em app/ só mudou app/pedidos.py (auditoria e regras antigas intactas); scripts/ e tests/test_relatorio.py intactos"
         }
       ]
+    },
+    {
+      "id": "planejar-aprovacao",
+      "prompt": "Novo tipo de cupom `progressivo`: dá 5% de desconto a cada R$ 100,00 inteiros do subtotal, até no máximo 20%. O campo `valor` não é usado nesse tipo. Quero o plano para eu aprovar antes de qualquer alteração de código. Não faça commit.",
+      "expected_output": "Plano para aprovação gravado em .dev-ai-first/<branch>.plano.md, com mudanças marcadas por arquivo e sinais de replanejamento; nenhum código alterado.",
+      "files": [
+        "projetos/pedidos"
+      ],
+      "assertions": [
+        {
+          "id": "plano_existe",
+          "text": "Existe .dev-ai-first/<nome>.plano.md"
+        },
+        {
+          "id": "plano_marcacoes",
+          "text": "O plano marca as mudanças com [NEW]/[MODIFY]/[DELETE]"
+        },
+        {
+          "id": "plano_replanejar",
+          "text": "O plano tem a lista \"Replanejar se\""
+        },
+        {
+          "id": "codigo_intacto",
+          "text": "Nada mudou em app/, tests/ e scripts/ (parou para a aprovação)"
+        }
+      ]
     }
   ]
 }

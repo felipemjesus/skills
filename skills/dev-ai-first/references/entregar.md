@@ -34,14 +34,16 @@ As regras do projeto estão no `AGENTS.md` dele e nos documentos que ele aponta.
    | Tamanho | Sinal | Plano | Revisão independente |
    |---|---|---|---|
    | pequena | até ~3 arquivos, um comportamento, padrão vizinho claro | critérios + checklist só dos itens que se aplicam, em poucas linhas | só se houver risco (passo 6) |
-   | média | vários comportamentos ou camadas | checklist + plano "passo → como verificar", cada passo uma fatia completa; onde cada critério será testado (o ponto mais alto que pegue o comportamento, de preferência um só) e o que esse teste deixa passar | sim |
+   | média | vários comportamentos ou camadas, migração de funcionalidade, história de usuário, refatoração ampla | [plano para aprovação](plano.md); no arquivo da tarefa, o checklist e o plano "passo → como verificar", cada passo uma fatia completa; onde cada critério será testado (o ponto mais alto que pegue o comportamento, de preferência um só) e o que esse teste deixa passar | sim |
    | grande | decisão de arquitetura, várias semanas, contrato novo | design doc em `docs/design-docs/` com 2 ou 3 alternativas e uma recomendação | sim |
+
+   O dev pediu plano ("plano", "para eu aprovar", "não faça nada", `/plan`)? É média no mínimo, seja qual for o tamanho. Bug com o sintoma claro e sem decisão segue como pequena. Em migração ou reescrita, levante antes as regras do comportamento atual (permissões, estados, mensagens exatas, efeitos colaterais) e, se houver documentação funcional, confira nela: a tabela de paridade do plano sai daí.
 2. **Responda o checklist de design** do projeto (`docs/CHECKLIST_DESIGN.md`, se existir; senão, confira o plano contra `docs/PRINCIPIOS.md`), no arquivo da tarefa:
    - **fato** (quem chama, onde está o teste, qual transição existe): você responde, com `arquivo:linha`;
    - **decisão** (regra de negócio com mais de uma resposta defensável, contrato, dependência nova, item de "Perguntar antes"): vira pergunta.
-3. **Pergunte em rodadas** (como no `CODING_GUIDELINES.md` §8 do projeto): numeradas, só as que não dependem de outra ainda aberta, cada uma com um cenário de borda concreto e redigida para que "sim" aceite a recomendação. Mostre o plano junto.
-4. **Pare e espere** quando houver pergunta. Siga com o que não depende dela (ler, preparar o teste) e termine a resposta com "aguardando decisão", listando o que ficou parado. Urgência não transforma decisão em suposição.
-5. Cada resposta do dev vai para o arquivo da tarefa no turno em que chega, com as palavras dele.
+3. **Pergunte em rodadas** (como no `CODING_GUIDELINES.md` §8 do projeto): numeradas, só as que não dependem de outra ainda aberta, cada uma com um cenário de borda concreto e redigida para que "sim" aceite a recomendação. Mostre o plano junto; na demanda média, as perguntas são a seção Decisões do [plano](plano.md).
+4. **Pare e espere** quando houver pergunta ou plano para aprovar. Siga com o que não depende dele (ler, preparar o teste) e termine a resposta com "aguardando decisão", listando o que ficou parado. Urgência não transforma decisão em suposição, e pergunta do dev não é aprovação.
+5. Cada resposta do dev vai para o arquivo da tarefa no turno em que chega, com as palavras dele (e, se houver plano, para `## Decisões confirmadas` nele).
 
 Demanda pequena e sem decisão: mostre o checklist e o plano em poucas linhas e siga sem esperar.
 
@@ -54,14 +56,16 @@ Demanda pequena e sem decisão: mostre o checklist e o plano em poucas linhas e 
 
 ## 4. Implementar
 - O mínimo para o teste passar, imitando o exemplo de referência; depois refatore com os testes verdes.
-- Um passo do plano por vez. Ao concluir um passo, marque-o no arquivo da tarefa com o comando que o verificou. Sugira um commit por passo verificado (Conventional Commits, escopo = módulo); commite só se o dev pedir.
+- Um passo do plano por vez. Ao concluir um passo, marque-o no arquivo da tarefa com o comando que o verificou. Sugira um commit por passo verificado (Conventional Commits, escopo = módulo, só a linha de assunto, sem corpo, salvo outra convenção no `CONTRIBUTING.md` do projeto); commite só se o dev pedir.
 - Ação de "Perguntar antes" que surgir no meio: pare, pergunte, siga com o resto.
-- **Disjuntor:** duas correções seguidas falharam na mesma verificação? Não tente a terceira. Escreva numa frase a premissa que as duas compartilham (ex.: "o valor chega já validado"), confira-a no código ou com um teste e replaneje a partir do que achar. Premissa que é regra de negócio vira pergunta ao dev.
+- **Disjuntor:** duas correções seguidas falharam na mesma verificação, ou apareceu um sinal do "Replanejar se:" do plano? Não tente a terceira nem improvise além do plano. Escreva numa frase a premissa que as tentativas compartilham (ex.: "o valor chega já validado"), confira-a no código ou com um teste e replaneje a partir do que achar: no arquivo da tarefa, o que foi feito, o que foi verificado, o que falhou (com o erro), as opções com uma recomendada e só os passos restantes. Premissa que é regra de negócio, ou mudança no plano aprovado, vira pergunta ao dev.
+- **Mudou de contrato** (nome, enum, código, rota, formato)? Procure os valores antigos no repositório inteiro antes de dar o passo por feito, e corrija os chamadores irmãos que usam o mesmo conceito.
 
 ## 5. Verificar
 Do mais rápido ao completo: o teste do arquivo → o teste de integração da fatia → o comando de verificação completa do projeto (`CMD_CHECK` no `AGENTS.md`) → **rodar o sistema como o usuário usa**, pela linha da funcionalidade em `docs/VERIFICACAO.md` (sem a linha, crie-a), quando a mudança é visível ao usuário.
-- Falhou? Corrija o código, nunca a verificação: não pule teste, não afrouxe asserção, lint, tipos ou baseline.
-- Registre o que foi **observado** (saída, resposta da API), não só "passou", e o que não pôde ser rodado e por quê.
+- Falhou? Corrija o código, nunca a verificação: não pule teste, não afrouxe asserção, lint, tipos ou baseline. Não mude código de produção para o teste passar.
+- **Teste verde não é pronto** quando a mudança é visível ao usuário ou depende do que o teste não exercita (configuração, cache, rota, serialização, banco real): rode o fluxo como o usuário usa (navegador, endpoint, comando real) e, se grava algo, reabra e confira que ficou gravado.
+- Registre o que foi **observado** (saída, resposta da API), não só "passou", e o que não pôde ser rodado e por quê. Verificação prevista no plano que não rodou aparece como **pendente**, nunca como feita.
 
 ## 6. Revisar
 **Revisão independente** ([revisar.md](revisar.md)): um subagente sem o histórico da conversa confere o diff contra os critérios e as regras do projeto. Uma rodada de correção; o que continuar divergindo vai ao dev como decisão. Faça quando:
@@ -75,7 +79,8 @@ Fora disso (pequena, sem risco e verificada), faça a **autorrevisão:** releia 
 1. **Documentação:** atualize só os documentos que o projeto tem e que a mudança invalidou. Percorra a lista "Mantendo a documentação" do `AGENTS.md`, se houver (termo novo no `docs/DOMAIN.md`, evento no `docs/EVENTS.md`, comando no `AGENTS.md`...). Atualize a linha da funcionalidade em `docs/VERIFICACAO.md`. Se a revisão apontou algo que uma ferramenta pegaria (lint, tipos, teste de arquitetura), proponha a regra automática no `docs/IA_FIRST.md` (ou na tabela "regra → garantida por" do `ARCHITECTURE.md` §9, se existir). Se a mudança trouxe algo que o projeto não tinha (primeiro evento, primeira tela, primeira API), acrescente o documento do módulo com `copiar-kit.sh <projeto> <as mesmas flags de .dev-ai-first/kit.lst> --modulos <novo> --arquivos <arquivo do módulo>`. Rode `verificar-links.sh <projeto> --alterados <branch principal>` e `verificar-citacoes.sh <projeto> --alterados <branch principal>`.
 2. **Definição de pronto:** confira cada item da seção do `AGENTS.md` do projeto, com evidência.
 3. **Descrição do PR:** siga [pr.md](pr.md).
-4. **Relato final ao dev**, nesta ordem: resultado em uma frase → critérios (atendido, parcial, ausente) → como foi verificado → o que não foi verificado → ações de "Perguntar antes" executadas, cada uma com a autorização citada → próximos passos ou "aguardando decisão".
+4. **Entrega** no arquivo da tarefa (seção `## Entrega`, reescrita a cada rodada de ajuste, como estado atual): alterações por camada, cada arquivo com link e uma linha do que mudou; verificação com o comando e a saída observada; o que não foi verificado; e, se o feito divergiu do plano aprovado, a divergência. A descrição do PR parte dela.
+5. **Relato final ao dev**, nesta ordem: resultado em uma frase → critérios (atendido, parcial, ausente) → como foi verificado → o que não foi verificado → ações de "Perguntar antes" executadas, cada uma com a autorização citada → próximos passos ou "aguardando decisão". Curto: aponte para a Entrega em vez de repeti-la. No idioma do dev, sem elogio nem "100%".
 
 ## Arquivo da tarefa
 
@@ -94,15 +99,17 @@ Branch: <branch> · Tamanho: pequena | média | grande · Status: planejando | a
 ## Checklist de design
 ## Decisões (pergunta → resposta do dev, com as palavras dele, e data)
 ## Plano
+Plano para aprovação: <link para .dev-ai-first/<branch>.plano.md, se houver> · aprovado em <data, com as palavras do dev>
 - [ ] passo → como verificar
 ## Evidências (RED, verificação, revisão)
 ## Não verificado
+## Entrega
 ```
 
 ## Retomar
 `/dev-ai-first retomar` (ou sessão nova, ou contexto resumido):
 1. Ache o arquivo da tarefa da branch atual (`git branch --show-current`); se houver mais de um candidato, pergunte.
-2. Releia do disco o arquivo da tarefa, o design doc se houver, e os arquivos que vai editar.
+2. Releia do disco o arquivo da tarefa, o plano ou o design doc se houver, e os arquivos que vai editar.
 3. Confira o estado real com `git log` e `git diff` contra a branch principal: commit é fato; o arquivo da tarefa é intenção. Divergiu? Vale o código; atualize o arquivo e diga o que divergiu.
 4. Rode o teste do último passo marcado para confirmar que ele ainda passa.
 5. Diga ao dev em duas linhas onde a demanda está e qual o próximo passo; siga.

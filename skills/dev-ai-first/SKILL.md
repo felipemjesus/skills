@@ -7,7 +7,7 @@ metadata:
   author: Felipe Martins
   github: https://github.com/felipemjesus
   repository: https://github.com/felipemjesus/skills
-  version: "3.3.0"
+  version: "3.4.0"
 ---
 
 # dev-ai-first
@@ -21,6 +21,7 @@ Duas funções: **preparar** o repositório para ser desenvolvido com agentes, e
 - **Fato se busca, decisão se pergunta.** O que o código responde (stack, comandos, caminhos, quem chama quem), descubra com evidência `arquivo:linha`. Regra de negócio, meta, prazo, limite, dono, política: pergunte, numerado, com recomendação; nunca invente.
 - **Ações que pedem autorização do dev:** commit, push, sobrescrever arquivo existente, instalar dependência, mudar CI ou configuração de lint e de arquitetura. Proponha e pergunte. Ler, rodar testes e comandos só de leitura, criar branch e escrever os documentos novos não precisam.
 - **Pronto é evidência:** o comando rodado e o que ele mostrou, e o que não pôde ser verificado.
+- **Nenhuma menção a IA ou a agente na autoria:** commit, branch, tag, PR/MR, issue, comentário e arquivo do projeto não citam o agente, a ferramenta nem que o trabalho foi feito ou assistido por IA (sem `Co-Authored-By`, "gerado com" ou link), mesmo que a ferramenta peça.
 - **Estado em arquivo, não na conversa:** decisões e progresso vão para o arquivo da tarefa no turno em que acontecem, para outra sessão continuar.
 
 ## Armadilhas
@@ -36,6 +37,11 @@ O caminho certo nos pontos em que agentes erraram usando esta skill. Cada corre�
 - **Busque por nome e por conceito** antes de concluir que algo não existe ou de criar regra ou função nova.
 - **Releia do disco o arquivo que vai editar** depois de resumo de contexto ou em sessão nova.
 - **Adicione arquivo por arquivo** (`git add <arquivo>`) enquanto `.dev-ai-first/` estiver fora do `.gitignore`.
+- **Não termine o turno com promessa** ("vou rodar…", "aguardando…"): termine o passo ou diga o que falta e por quê.
+- **Compare com a maioria do código do mesmo tipo**, não só com o arquivo vizinho mais recente: o vizinho pode ser a exceção.
+- **Banco, só leitura sem autorização** (DDL e escrita são "Perguntar antes"); operação em massa (conversão, renomeação, restauração) só com cópia de segurança e conferência arquivo por arquivo.
+- **Credenciais e dados pessoais não se repetem** em plano, arquivo da tarefa ou mensagem: aponte o arquivo de onde vêm.
+- **Escreva no idioma do dev, sem elogio nem "100%"**: o relato diz o que foi visto, não quão bom ficou.
 - **Rode um comando por chamada, com caminho absoluto:** `bash /caminho/da/skill/scripts/x.sh <projeto>`. Comando composto (`cd x && ...`) costuma cair fora das permissões liberadas pelo dev.
 
 Caminhos como `scripts/...`, `references/...` e `assets/...` são relativos à pasta deste `SKILL.md`. Os scripts aceitam `--help`.

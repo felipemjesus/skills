@@ -26,7 +26,3 @@
 ## Perguntar antes
 
 <!-- Cada item do diff que exigia autorização (dependência, migração, contrato, configuração), com a autorização citada literalmente. -->
-
-## Feito com agente de IA
-
-<!-- sim / não -->
