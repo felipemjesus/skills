@@ -4,7 +4,7 @@ Avaliação no formato do [agentskills.io](https://agentskills.io/skill-creation
 
 | Arquivo | O que é |
 |---|---|
-| `evals.json` | 8 casos (preparar com código, preparar projeto governado, corrigir um bug, validade do cupom, recusa de quantidade, cupom progressivo com uma regra do time que o código não mostra, em duas variantes: regra no `AGENTS.md` ou só no documento de padrões da revisão, e o mesmo cupom pedido como plano para aprovação, que precisa parar antes de mexer no código), cada um com asserções conferidas por script; a do teste oco roda os testes novos contra mutantes |
+| `evals.json` | 9 casos (preparar com código, preparar projeto governado, corrigir um bug, validade do cupom, recusa de quantidade, três regras numa demanda média com o plano já aprovado, cupom progressivo com uma regra do time que o código não mostra, em duas variantes: regra no `AGENTS.md` ou só no documento de padrões da revisão, e o mesmo cupom pedido como plano para aprovação, que precisa parar antes de mexer no código), cada um com asserções conferidas por script; a do teste oco roda os testes novos contra mutantes |
 | `projetos/pedidos/` | projeto sintético em Python, só biblioteca padrão; tem um bug conhecido e um trecho duplicado fora do escopo |
 | `projetos/governado/`, `regra-a/`, `regra-b/` | camadas sobre `pedidos/` com o `AGENTS.md` do time (e, em `regra-b/`, o `docs/PADROES.md`) |
 | `rodar.py` | roda cada caso com e sem a skill (`claude -p`), confere as asserções e grava `benchmark.json` (acerto, tokens e tempo, com o delta) |

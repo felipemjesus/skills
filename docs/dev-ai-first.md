@@ -34,7 +34,7 @@ Princípios que valem em todos os modos:
 - **Fato se busca, decisão se pergunta.** Nunca inventa regra de negócio, meta, limite ou dono.
 - **Nada irreversível sem pedido:** não commita, não dá push, não sobrescreve arquivo, não instala dependência, não muda CI ou lint sozinha.
 - **Pronto é evidência:** comando rodado e o que ele mostrou, mais o que não foi verificado. Cada afirmação do relato diz se foi medida, inferida ou suposta.
-- **Estado em arquivo:** a demanda fica em `.dev-ai-first/<branch>.md` (fora do versionamento), para outra sessão continuar.
+- **Estado em arquivo:** a demanda média ou grande fica em `.dev-ai-first/<branch>.md` (fora do versionamento), para outra sessão continuar.
 
 ## Como usar
 
@@ -82,7 +82,7 @@ skills/dev-ai-first/
 │   ├── detectar-projeto.sh     # situação, perfil, módulos, ambiente, forja, codificação, segredos (sem o valor)
 │   ├── copiar-kit.sh           # --minimo, ou estrutura/perfil/módulos/arquivos; nunca sobrescreve; manifesto
 │   ├── listar-marcadores.sh    # AGENTE / USUARIO / VERIFICAR; só AGENTE reprova
-│   ├── verificar-links.sh      # links e âncoras; --alterados para só o que mudou
+│   ├── verificar-links.sh      # links, âncoras e linhas; --alterados para só o que mudou, --arquivo para um só
 │   └── verificar-citacoes.sh   # arquivo:linha e caminhos citados existem; --mostrar (segredos mascarados)
 └── assets/
     ├── minimo/                 # os 4 documentos do preparar enxuto

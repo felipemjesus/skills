@@ -56,7 +56,7 @@ A ordem evita copiar o que vai ser apagado e ler o projeto duas vezes.
      - `kit` (padrão em pasta vazia): o kit propõe fatias verticais (ADRs 0002 a 0005).
      - Em código existente, recomende `kit` só se o dev já quer migrar.
    - **Perfil:** confirme o `perfil_sugerido`: `backend`, `frontend` ou `fullstack`, e a variante do frontend (`spa`: componentes no cliente; `servidor`: telas renderizadas no servidor). Se o detector disser "os dois aparecem", pergunte qual predomina no código novo.
-   - **Módulos:** confirme os `modulos_sugeridos` e pergunte o que o detector não vê: `estados` (agregado com status e transições), `claude` (o dev usa Claude Code). A lista sai em `copiar-kit.sh --listar`.
+   - **Módulos:** confirme os `modulos_sugeridos` e pergunte o que o detector não vê: `estados` (agregado com status e transições), `claude` (o dev usa Claude Code). A lista sai em `bash <pasta da skill>/scripts/copiar-kit.sh --listar`.
    - **Subprojeto:** se houver aviso de subprojetos, pergunte qual preparar.
    - **Branch e alterações não commitadas:** se houver alterações, pergunte antes de seguir.
 3. **Copie só o que se aplica:**
@@ -69,12 +69,12 @@ A ordem evita copiar o que vai ser apagado e ler o projeto duas vezes.
    - Os trechos de módulos inativos já saem na cópia.
    - O script lista os arquivos que já existiam no projeto: mescle-os (regra 6).
    - O script grava `.dev-ai-first/kit.lst` com o que a skill copiou; os scripts de verificação usam esse manifesto.
-4. **Liste os marcadores** com `listar-marcadores.sh <projeto>`. A lista é o roteiro da leitura: leia o projeto para responder a ela, não para conhecê-lo inteiro.
+4. **Liste os marcadores** com `bash <pasta da skill>/scripts/listar-marcadores.sh <projeto>`. A lista é o roteiro da leitura: leia o projeto para responder a ela, não para conhecê-lo inteiro.
 5. **Leia o projeto e preencha os marcadores AGENTE.** Veja [Código existente](#código-existente) e [Onde buscar cada marcador](#onde-buscar-cada-marcador).
 6. **Pergunte os USUARIO e VERIFICAR** em rodadas de até 7, agrupadas por tema, cada uma com recomendação e com o que acontece se ficar em branco. Comece pelos que o agente precisa para entregar: verificação, branch, convenções, autorizações, riscos. Metas (SLO, cobertura, prazos) já vêm como "a definir" e não viram pergunta. O que o dev não souber fica marcado: é melhor que inventado.
 7. **Monte o mapa de verificação** (`docs/VERIFICACAO.md`): como subir o sistema, com que dados, e como chegar e o que observar nas funcionalidades principais que a leitura mostrou (de 5 a 10, não todas). Confirme rodando o que der; o que não rodou fica marcado "não verificado".
 8. **Verifique** ([Verificar o que foi gerado](#verificar-o-que-foi-gerado)).
-9. **Por último,** se o dev usa Claude Code: `copiar-kit.sh <projeto> <mesmas flags> --arquivos CLAUDE.md --modulos claude`. Se o projeto usa outro agente (`.github/copilot-instructions.md`, `.cursor/rules`), o arquivo dele vira um **link** para o `AGENTS.md`, nunca uma cópia.
+9. **Por último,** se o dev usa Claude Code: `bash <pasta da skill>/scripts/copiar-kit.sh <projeto> <mesmas flags> --arquivos CLAUDE.md --modulos claude`. Se o projeto usa outro agente (`.github/copilot-instructions.md`, `.cursor/rules`), o arquivo dele vira um **link** para o `AGENTS.md`, nunca uma cópia.
 10. **Proponha** incluir `.dev-ai-first/` no `.gitignore` (é onde o modo Entregar guarda o estado). É decisão do dev.
 11. **Faça o diagnóstico e o relatório,** e grave os dois em `.dev-ai-first/preparar.md`, para outra sessão retomar.
 
@@ -131,16 +131,11 @@ Depois, siga o [passo a passo](#passo-a-passo) a partir do passo 3:
 
 ## Projeto já governado
 
-`situacao: governado`: o projeto já tem instruções para agentes (`AGENTS.md` ou `CLAUDE.md` próprios, `.claude/`, `.cursor/rules`, skills locais, `AGENTS.md` em subpastas). Essas instruções são fato do projeto e mandam. Este roteiro **substitui** os passos 2 a 6 do [passo a passo](#passo-a-passo):
+`situacao: governado`: as instruções do projeto mandam, e valem as regras de [preparar.md](preparar.md#projeto-já-governado). Com o kit completo, o [passo a passo](#passo-a-passo) muda em três pontos:
 
-1. Crie a branch `dev-ai-first/preparar`, se é repositório git.
-2. Leia as instruções existentes e liste o que elas já cobrem: comandos, limites, fluxo, definição de pronto, estrutura, princípios.
-3. Compare com o kit pelo índice (`copiar-kit.sh --listar`), sem abrir os modelos, e monte a lista do que falta, por documento e com o motivo (ex.: "não há exemplos de referência", "não há mapa de verificação").
-4. Faça uma rodada única de perguntas: perfil, documentos que entram, e se o dev quer as seções que faltam no `AGENTS.md` dele.
-5. Copie só o aceito: `copiar-kit.sh <projeto> --estrutura projeto --perfil ... --arquivos a,b`.
-6. Preencha os marcadores. **Não troque o `AGENTS.md` do projeto pelo do kit:** proponha o trecho que falta. Limites do próprio projeto (tamanho, formato) vencem a regra 7.
-7. Links dos documentos copiados que apontam para documentos não copiados: aponte para o equivalente do projeto, ou o link sai.
-8. Siga o passo a passo a partir do passo 7 (mapa de verificação, verificação, diagnóstico, relatório).
+- **Passo 2:** pergunte só o perfil, quais documentos entram e se o dev quer as seções que faltam no `AGENTS.md` dele. Para listar o que falta, compare com o índice (`bash <pasta da skill>/scripts/copiar-kit.sh --listar`), sem abrir os modelos.
+- **Passo 3:** copie só o aceito: `bash <pasta da skill>/scripts/copiar-kit.sh <projeto> --estrutura projeto --perfil ... --arquivos a,b`.
+- **Passo 5:** link para documento não copiado aponta para o equivalente do projeto, ou sai.
 
 ## Onde buscar cada marcador
 
