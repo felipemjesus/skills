@@ -93,7 +93,7 @@ make nota     # nota de cada skill no skill-validator da Tech Leads Club (consul
 
 ## Avaliação
 
-Toda skill, nova ou alterada, segue o mesmo [padrão de avaliação](docs/avaliacao.md): regras que bloqueiam no CI, nota da TLC, ativação, comportamento medido contra a versão anterior, projeto real às cegas e utilidade. Cada versão deixa um registro em [docs/avaliacoes/](docs/avaliacoes/MODELO.md). Uma skill nova entra em `skills/<nome>/` com `name` igual ao nome da pasta e com `evals/<nome>/`; sem isso o `make verify` reprova.
+Toda skill, nova ou alterada, segue o mesmo [padrão de avaliação](docs/avaliacao.md): regras que bloqueiam no CI, nota da TLC, ativação, comportamento medido contra a versão anterior, projeto real às cegas e utilidade. Cada versão deixa um registro em [docs/avaliacoes/](docs/avaliacoes/MODELO.md). O que mudou em cada versão está no [CHANGELOG.md](CHANGELOG.md). Uma skill nova entra em `skills/<nome>/` com `name` igual ao nome da pasta e com `evals/<nome>/`; sem isso o `make verify` reprova.
 
 ## Licença
 
