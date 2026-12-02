@@ -8,10 +8,23 @@
 ## 1. Nota
 | | 3.5.0 | 3.6.0 |
 |---|---|---|
-| TrustScore sem juiz | 88, bloqueada | 95, liberada |
-| Na banca da TLC (juiz 73) | 89 | não avaliada |
+| Juiz (média de 7 critérios) | 68,6 | **82,9** |
+| TrustScore com o juiz | 86, bloqueada | **93**, liberada |
+| Na banca da TLC (outro juiz: 73) | 89 | não avaliada |
 
-Sem juiz, a fórmula tira o critério de qualidade e redistribui o peso; a nota não se compara com a da banca. O juiz desta versão ainda não rodou: falta uma sessão nova, sem o histórico da mudança, avaliando as duas versões sem saber qual é a nova.
+**Juiz:** uma sessão nova do `claude-opus-5-5`, no ambiente isolado, só com leitura, sem a skill instalada e sem acesso ao histórico da mudança. Recebeu as duas versões como A e B, sorteadas e sem o número de versão, e leu o `SKILL.md` e todas as references das duas (US$ 0,93). Os juízes são diferentes, então a coluna da banca não se compara com as outras.
+
+| Critério | 3.5.0 | 3.6.0 | Justificativa do juiz para a 3.6.0 |
+|---|---|---|---|
+| clareza | 70 | 80 | instruções ramificadas; "sugira o gate no diff (item 9)" no passo 8 do `preparar.md` parece apontar para o passo 9, mas é o item 9 do `IA_FIRST.md` |
+| completude | 70 | 85 | cobre os modos e os erros (solução de problemas, retomar sem arquivo); o ambiente local do preparar enxuto é pouco detalhado |
+| precisão | 65 | 85 | flags e âncoras conferem com os scripts; a tabela do diagnóstico em `preparar-completo.md` põe os itens 14 e 15 antes do 11 |
+| estrutura | 80 | 85 | roteamento em tabela e references numeradas; Armadilhas é uma lista longa sem grupos |
+| exemplos | 55 | 80 | dois pares pedido → resultado no `SKILL.md`; faltam revisar, pr e retomar |
+| boas práticas | 80 | 90 | teste primeiro, teste oco, disjuntor, revisão sem as justificativas do autor |
+| concisão | 60 | 75 | ainda há repetição entre o `SKILL.md` e as references |
+
+O juiz errou num ponto: citou "~10 minutos" como repetido na 3.6.0, mas ele aparece uma vez só. Os dois defeitos de texto que ele achou (o "item 9" ambíguo e a ordem da tabela) já existiam na 3.5.0 e ficam para a próxima versão.
 
 ## 2. Ativação
 20 pedidos, 3 repetições por versão, ambiente isolado, `claude-sonnet-5-5`, US$ 4,17.
@@ -53,5 +66,6 @@ Não se aplica: skill já publicada.
 ## O que falhou e o que não foi medido
 - **Gate `verificar-tarefa.sh`:** retirado. Rodou em 1 de 3 entregas médias e não pegou nada.
 - **Medidas anteriores, no ambiente pessoal** (com Ponytail e regras globais): não valem para quem instala a skill e não se comparam com estas.
-- **Não medido:** o juiz (camada 1); os casos de PR, retomar e retro; frontend; o pedido de bug que não ativa a skill.
+- **Juiz:** uma rodada só, de um modelo do mesmo fornecedor que executa a skill.
+- **Não medido:** os casos de PR, retomar e retro; frontend; o pedido de bug que não ativa a skill.
 - **Amostra:** 3 execuções por caso, num projeto sintético pequeno, com agente sem dev para responder.
