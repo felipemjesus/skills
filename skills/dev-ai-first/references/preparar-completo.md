@@ -188,11 +188,11 @@ O que falta para um agente entregar com qualidade neste projeto. Avalie cada ite
 | 8 | Regras de arquitetura verificadas | a arquitetura não se degrada em silêncio | verificação de fronteiras ou testes de arquitetura |
 | 9 | CI roda a verificação em todo PR/MR | o pronto não depende de memória | workflow do CI |
 | 10 | Exemplos de referência nomeados | o agente imita o certo | tabela do `CODEBASE_MAP.md` |
-| 14 | Mapa de verificação com as funcionalidades principais | o agente prova o pronto rodando o sistema, não só os testes | `docs/VERIFICACAO.md` preenchido e conferido |
-| 15 | Regras garantidas por máquina | regra só de revisão se perde com o tempo | tabela "regra → garantida por" em `ARCHITECTURE.md` §9: quantas são só "revisão" |
 | 11 | Links dos documentos verificados no CI | documento quebrado ensina errado | `verificar-links.sh` no CI |
 | 12 | Ambiente local reproduzível | o agente consegue rodar a integração | `docker compose` ou equivalente |
 | 13 | Segredos fora do repositório | o agente lê tudo o que está versionado | `.env` no `.gitignore`; busca por chaves |
+| 14 | Mapa de verificação com as funcionalidades principais | o agente prova o pronto rodando o sistema, não só os testes | `docs/VERIFICACAO.md` preenchido e conferido |
+| 15 | Regras garantidas por máquina | regra só de revisão se perde com o tempo | tabela "regra → garantida por" em `ARCHITECTURE.md` §9: quantas são só "revisão" |
 
 **Status:** **ok**, **parcial**, **falta** ou **não se aplica** (ex.: sem banco, o item 5 não se aplica).
 

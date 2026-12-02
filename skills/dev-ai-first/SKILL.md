@@ -7,7 +7,7 @@ metadata:
   author: Felipe Martins
   github: https://github.com/felipemjesus
   repository: https://github.com/felipemjesus/skills
-  version: "3.6.0"
+  version: "3.6.1"
 ---
 
 # dev-ai-first
