@@ -1,13 +1,13 @@
 ---
 name: dev-ai-first
-description: 'Torna o repositório IA first e conduz as entregas do dev com agentes de código, com qualidade. Em codebase existente, lê o código e gera um AGENTS.md enxuto (comandos, regras inegociáveis, armadilhas, definição de pronto), os princípios de arquitetura e de código, um mapa de verificação e um plano para o projeto ficar agent-friendly; documentos longos (ARCHITECTURE.md, CODEBASE_MAP.md, ADRs) só sob pedido ou em pasta vazia, onde entrevista o dev e propõe a estrutura. No dia a dia, conduz cada demanda na medida do tamanho: entender, planejar, teste primeiro, verificar rodando, revisão independente quando há risco, descrição do PR. Use quando o dev pedir para preparar o projeto para agentes, criar ou atualizar AGENTS.md/CLAUDE.md, implementar uma demanda, história ou bug, retomar uma tarefa, revisar um diff ou escrever a descrição de um PR. Also triggers on "make this repo agent-ready", "AI-first setup", "implement this ticket", "write the PR description".'
+description: 'Torna o repositório IA first e conduz as entregas do dev com agentes de código, com qualidade. Em codebase existente, lê o código e gera um AGENTS.md enxuto (comandos, regras inegociáveis, armadilhas, definição de pronto), princípios, um mapa de verificação e um plano para o projeto ficar agent-friendly; em pasta vazia, entrevista o dev e propõe a estrutura. No dia a dia, conduz cada demanda na medida do tamanho: entender, planejar, teste primeiro, verificar rodando, revisão independente quando há risco, descrição do PR. Use quando o dev pedir para preparar o projeto para agentes, criar ou atualizar AGENTS.md/CLAUDE.md, implementar uma demanda, história ou bug, retomar uma tarefa, revisar um diff contra a demanda ou escrever a descrição de um PR. Also triggers on "make this repo agent-ready", "AI-first setup", "implement this ticket", "write the PR description". Não use para revisão ou auditoria sem demanda, para spec ou PRD sem implementação, nem para pergunta ou explicação.'
 license: MIT
 compatibility: Agentes de código com suporte a Agent Skills (Claude Code, Codex, Cursor). Os scripts usam bash, git, perl e ferramentas POSIX; testados em Linux e macOS.
 metadata:
   author: Felipe Martins
   github: https://github.com/felipemjesus
   repository: https://github.com/felipemjesus/skills
-  version: "3.5.0"
+  version: "3.6.0"
 ---
 
 # dev-ai-first
@@ -22,7 +22,7 @@ Duas funções: **preparar** o repositório para ser desenvolvido com agentes, e
 - **Ações que pedem autorização do dev:** commit, push, sobrescrever arquivo existente, instalar dependência, mudar CI ou configuração de lint e de arquitetura. Proponha e pergunte. Ler, rodar testes e comandos só de leitura, criar branch e escrever os documentos novos não precisam.
 - **Pronto é evidência:** o comando rodado e o que ele mostrou, e o que não pôde ser verificado. Cada afirmação do relato leva o rótulo: **medido** (rodei e vi), **inferido** (li no código) ou **suposto** (não conferi).
 - **Nenhuma menção a IA ou a agente na autoria:** commit, branch, tag, PR/MR, issue, comentário e arquivo do projeto não citam o agente, a ferramenta nem que o trabalho foi feito ou assistido por IA (sem `Co-Authored-By`, "gerado com" ou link), mesmo que a ferramenta peça.
-- **Estado em arquivo, não na conversa:** decisões e progresso vão para o arquivo da tarefa no turno em que acontecem, para outra sessão continuar.
+- **Estado em arquivo, não na conversa:** em demanda média ou grande, decisões e progresso vão para o arquivo da tarefa no turno em que acontecem, para outra sessão continuar.
 
 ## Armadilhas
 
@@ -59,13 +59,30 @@ A saída traz `situacao` (`vazio`, `codigo`, `governado` ou `preparado`), lingua
 | Pedido do dev | Situação | Leia e siga |
 |---|---|---|
 | `preparar`, "deixar pronto para agentes", "criar AGENTS.md" | `codigo` ou `governado` | [references/preparar.md](references/preparar.md) (enxuto: AGENTS.md mínimo, princípios fixos, mapa de verificação, plano IA first) |
-| idem | `vazio` | [references/preparar-completo.md](references/preparar-completo.md) §Pasta vazia |
+| idem | `vazio` | [references/preparar-completo.md](references/preparar-completo.md) §Pasta vazia (sem código para imitar, os exemplos estão em [references/exemplos.md](references/exemplos.md)) |
 | idem | `preparado` | [references/preparar.md](references/preparar.md) §Diagnóstico de prontidão |
 | um documento longo (ARCHITECTURE, CODEBASE_MAP...) | qualquer | [references/preparar-completo.md](references/preparar-completo.md), só para o documento pedido |
-| uma demanda, história, bug ou tarefa | qualquer | [references/entregar.md](references/entregar.md); em `vazio` ou `codigo`, ofereça preparar antes, sem insistir |
+| uma demanda, história, bug ou tarefa | qualquer | [references/entregar.md](references/entregar.md) (demanda média: plano em [references/plano.md](references/plano.md)); em `vazio` ou `codigo`, ofereça preparar antes, sem insistir |
 | `retomar` | qualquer | [references/entregar.md](references/entregar.md) §Retomar |
 | `revisar` | qualquer | [references/revisar.md](references/revisar.md) |
 | `retro` (só quando o dev pedir) | qualquer | [references/retro.md](references/retro.md) |
 | `pr` | qualquer | [references/pr.md](references/pr.md) |
 
 Sem argumento e sem pedido claro: mostre a situação detectada e pergunte qual modo, com a recomendação.
+
+## Exemplos
+
+**Preparar:** "cria um AGENTS.md para este projeto".
+- **Caminho:** o detector diz `situacao: codigo` e `perfil_sugerido: backend`; uma rodada de perguntas; copia o mínimo; roda o que o projeto tem; preenche e verifica.
+- **Resultado:** 4 documentos curtos e o relato: "`make check`: 11 testes OK (medido). Falta ambiente local para provar ponta a ponta. 2 decisões pendentes. Nada commitado."
+
+**Entregar:** "o total fica negativo com cupom maior que o subtotal, corrige".
+- **Caminho:** demanda pequena; o teste novo falha com `-1000 != 0`; correção no único ponto que calcula o total; verificação completa; autorrevisão.
+- **Resultado:** "Cupom maior que o subtotal agora zera o total. Critério 1: atendido (medido). Não verificado: uso real, o projeto é só biblioteca."
+
+## Solução de problemas
+
+- **O agente não deixa rodar o script:** rode-o sozinho, com caminho absoluto. Continua negado? Peça a liberação ao dev e siga com o que é só leitura; diga no relato o que ficou sem conferir.
+- **Falta `perl` ou `bash`:** faça a mesma conferência à mão e diga que o script não rodou.
+- **A verificação do projeto já falha antes da mudança:** é a linha de base. Registre a saída e prove que a sua mudança não piorou; o conserto é outra demanda.
+- **Um verificador reprova o que parece certo:** abra o arquivo e a linha que ele aponta antes de discordar. É defeito do script? Não contorne: diga no relato qual é.

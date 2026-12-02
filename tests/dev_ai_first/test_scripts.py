@@ -291,6 +291,42 @@ class VerificarLinksAlterados(PastaTemporaria):
         self.assertIn("links verificados: 1", resultado.stdout)
         self.assertEqual(rodar("verificar-links.sh", str(self.pasta)).returncode, 1)
 
+    def test_alterados_sem_md_no_diff_passa(self):
+        self.escrever("app.py", "a\n")
+        self.git("init", "-q")
+        self.git("add", "-A")
+        self.git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "x")
+        self.escrever("app.py", "b\n")
+        for script in ["verificar-links.sh", "verificar-citacoes.sh"]:
+            resultado = rodar(script, str(self.pasta), "--alterados")
+            self.assertEqual(resultado.returncode, 0, script + resultado.stdout)
+
+    def test_link_de_linha_confere_o_intervalo(self):
+        self.escrever("app.py", "a\nb\n")
+        self.escrever("a.md", "[x](app.py#L1) [y](app.py#L1-L2)\n")
+        resultado = rodar("verificar-links.sh", str(self.pasta))
+        self.assertEqual(resultado.returncode, 0, resultado.stdout)
+        self.escrever("a.md", "[x](app.py#L3) [y](app.py#L2-L1) [z](app.py#nome)\n")
+        resultado = rodar("verificar-links.sh", str(self.pasta))
+        self.assertEqual(resultado.returncode, 1)
+        self.assertIn("quebrados: 3", resultado.stdout)
+        self.assertIn("linha fora do arquivo (2 linhas): app.py#L3", resultado.stdout)
+
+    def test_arquivo_confere_plano_ignorado_pelo_git(self):
+        self.escrever("app.py", "a\n")
+        self.escrever(".gitignore", ".dev-ai-first/\n")
+        self.escrever("velho.md", "[x](nao-existe.md) `app.py:9`\n")
+        plano = ".dev-ai-first/main.plano.md"
+        # caminho a partir do plano ou da raiz do projeto; [NEW] e [DELETE] não precisam existir
+        self.escrever(plano, "[x](../app.py#L1) [y](app.py#L1) `app.py:1`\n#### [NEW] [n](novo.py)\n#### [DELETE] [d](fora.py)\nPedido\n")
+        for script in ["verificar-links.sh", "verificar-citacoes.sh"]:
+            resultado = rodar(script, str(self.pasta), "--arquivo", plano)
+            self.assertEqual(resultado.returncode, 0, script + resultado.stdout)
+        self.escrever(plano, "[x](../app.py#L9) `app.py:9`\n")
+        for script in ["verificar-links.sh", "verificar-citacoes.sh"]:
+            self.assertEqual(rodar(script, str(self.pasta), "--arquivo", plano).returncode, 1, script)
+            self.assertEqual(rodar(script, str(self.pasta), "--arquivo", "nao-existe.md").returncode, 2, script)
+
     def test_arquivo_fora_de_utf8_nao_aborta(self):
         (self.pasta / "a.md").write_bytes("# Ação\n[x](b.md)\n".encode("latin-1"))
         self.escrever("b.md", "# b\n")

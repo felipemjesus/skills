@@ -60,9 +60,8 @@ Status: aguardando aprovação · nenhum código alterado
 - **Decisão numerada com recomendação**, para o dev responder "1.A 2.B". Decisão que o código responde não é pergunta: vira fato. Sem decisão em aberto, escreva "nenhuma" e o motivo.
 - **Código só quando decide algo** (assinatura nova, rota, linha de configuração, `diff` de poucas linhas). O arquivo inteiro deixa o plano caro de revisar e desatualizado.
 - **Diagrama mermaid** só com mais de dois participantes ou com ramificação; tabela quando há inventário (de-para, paridade, arquivos).
-- **Credenciais e dados pessoais nunca** entram no plano: aponte o arquivo de onde vêm.
 - **Revisão:** reescreva o plano, abra com `> [!NOTE] Mudanças nesta versão` (1 a 3 linhas) e mova as decisões respondidas para `## Decisões confirmadas`, com as palavras do dev.
 
 ## Na conversa
 
-Depois de gravar, a mensagem ao dev tem o link do plano, as decisões repetidas numeradas e "aguardo sua aprovação"; não re-resuma o resto. Então **pare**. Aprovação é a resposta do dev aprovando ou respondendo as decisões; uma pergunta dele não é aprovação, e uma aprovação automática da ferramenta não responde decisão em aberto.
+Gravou? Rode `bash <pasta da skill>/scripts/verificar-links.sh <projeto> --arquivo .dev-ai-first/<branch>.plano.md` e `bash <pasta da skill>/scripts/verificar-citacoes.sh` com as mesmas opções, e corrija o fato cujo arquivo ou linha não existe. Depois, a mensagem ao dev tem o link do plano, as decisões repetidas numeradas e "aguardo sua aprovação"; não re-resuma o resto. Então **pare**. Aprovação é a resposta do dev aprovando ou respondendo as decisões; uma pergunta dele não é aprovação, e uma aprovação automática da ferramenta não responde decisão em aberto.

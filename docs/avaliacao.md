@@ -17,7 +17,7 @@ Uma mudança na skill só entra se uma avaliação mostrar **custo menor ou igua
 
 | Camada | O que roda | Custo |
 |---|---|---|
-| 0. Evals sintéticos | [evals/dev-ai-first](../evals/dev-ai-first/README.md): 3 casos com e sem a skill, asserções por script e `benchmark.json` (acerto, tokens, tempo); e o teste de ativação da descrição. Rodam fora dos projetos reais, a cada versão | médio |
+| 0. Evals sintéticos | [evals/dev-ai-first](../evals/dev-ai-first/README.md): casos com e sem a skill, asserções por script e `benchmark.json` (acerto, tokens, tempo); e o teste de ativação da descrição. Rodam fora dos projetos reais, a cada versão | médio |
 | 1. Scripts | `detectar-projeto.sh`, `verificar-links.sh`, `verificar-citacoes.sh` e `listar-marcadores.sh` em todos os projetos, comparados com uma contagem independente (ex.: manifestos e instruções para agentes encontrados por `find`) | baixo |
 | 2. Agente | o modo inteiro, num **subagente novo** por projeto, que lê a skill pelo caminho do repositório, com o dev indisponível (segue as recomendações e registra cada pergunta) e sem acesso externo | alto |
 

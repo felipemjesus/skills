@@ -32,7 +32,6 @@ Documentos longos (ARCHITECTURE, CODEBASE_MAP, CODING_GUIDELINES, TESTING...) s�
    Dev indisponível: siga as recomendações e registre as suposições em `IA_FIRST.md`.
 3. **Copie:** `bash <pasta da skill>/scripts/copiar-kit.sh <projeto> --minimo --perfil <perfil> [--frontend spa|servidor] [--modulos claude]`. No modo mínimo, não passe `github` nem `gitlab`: os modelos de PR/MR fazem parte do kit completo. Projeto governado: veja [abaixo](#projeto-já-governado).
 4. **Rode o que existir,** se o dev permitir. O que rodou é o melhor fato que você tem; o que falhou ou não existe vai para o diagnóstico.
-   - **Prefira o comando único de verificação** (ou typecheck, lint e um teste de um arquivo) à suíte inteira. Teto de ~10 minutos por comando: passou disso, interrompa e registre o tempo como achado.
    - **Não dá para instalar** (runtime ausente, dependência privada, credencial que você não deve usar): rode o que der sem instalar (checagem de sintaxe, inclusive em contêiner se houver Docker; build do que estiver instalado) e registre o que ficou de fora.
 5. **Preencha o `AGENTS.md`:**
    - comandos que rodaram ou que existem no manifesto e no CI;
@@ -69,11 +68,11 @@ Documentos longos (ARCHITECTURE, CODEBASE_MAP, CODING_GUIDELINES, TESTING...) s�
 
 `situacao: governado`: o projeto já tem instruções para agentes (`AGENTS.md`/`CLAUDE.md` próprios, `.claude/`, `.cursor/rules`, skills locais). Elas mandam.
 
-1. **Não toque no `AGENTS.md` nem no `CLAUDE.md` do projeto.** Copie só o resto: `copiar-kit.sh <projeto> --minimo --perfil <perfil> --arquivos docs/PRINCIPIOS.md,docs/VERIFICACAO.md,docs/IA_FIRST.md`. Se o projeto já tem algo equivalente a um deles, não copie esse.
+1. **Não toque no `AGENTS.md` nem no `CLAUDE.md` do projeto.** Copie só o resto: `bash <pasta da skill>/scripts/copiar-kit.sh <projeto> --minimo --perfil <perfil> --arquivos docs/PRINCIPIOS.md,docs/VERIFICACAO.md,docs/IA_FIRST.md`. Se o projeto já tem algo equivalente a um deles, não copie esse.
 2. **Leia as instruções existentes** e registre no `IA_FIRST.md` o que falta nelas: comandos, como provar, regras que ninguém deveria quebrar. Se o `AGENTS.md` passa muito do limite de uma leitura rápida, proponha a poda como item do plano, sem editar.
 3. **Proponha ao dev uma linha** no `AGENTS.md` dele apontando para os documentos novos. Ele decide.
 4. Siga os passos 4, 6, 7, 8, 9 e 11.
 
 ## Diagnóstico de prontidão
 
-Projeto já preparado e o dev pede preparar de novo, ou "o que falta?": refaça o passo 7 contra o estado atual e mostre o que mudou desde o último `IA_FIRST.md`.
+Projeto já preparado e o dev pede preparar de novo, ou "o que falta?": refaça o passo 8 contra o estado atual e mostre o que mudou desde o último `IA_FIRST.md`.
