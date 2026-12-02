@@ -8,9 +8,17 @@ import unittest
 
 RAIZ = pathlib.Path(__file__).resolve().parents[2]
 EVALS = RAIZ / "evals" / "dev-ai-first"
-_spec = importlib.util.spec_from_file_location("rodar", EVALS / "rodar.py")
-rodar = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(rodar)
+
+
+def carregar(nome, arquivo):
+    spec = importlib.util.spec_from_file_location(nome, arquivo)
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    return modulo
+
+
+rodar = carregar("rodar", RAIZ / "evals" / "rodar.py")
+assercoes = carregar("assercoes", EVALS / "assercoes.py")
 CASOS = {c["id"]: c for c in json.loads((EVALS / "evals.json").read_text(encoding="utf-8"))["evals"]}
 
 
@@ -22,27 +30,27 @@ class Evals(unittest.TestCase):
         shutil.rmtree(self.pasta)
 
     def notas(self, caso):
-        rodar.conferir(CASOS[caso], self.pasta)
+        rodar.conferir(assercoes, CASOS[caso], self.pasta)
         dados = json.loads((self.pasta / "grading.json").read_text(encoding="utf-8"))
         return {a["id"]: a["passed"] for a in dados["assertions"]}
 
     def test_toda_assercao_tem_implementacao(self):
         for caso in CASOS.values():
             for a in caso["assertions"]:
-                self.assertTrue(hasattr(rodar, "a_" + a["id"]), a["id"])
+                self.assertTrue(hasattr(assercoes, "a_" + a["id"]), a["id"])
 
     def test_projeto_sintetico_passa_na_verificacao(self):
-        rodar.preparar_projeto(CASOS["entregar-bug"], self.pasta / "projeto")
-        self.assertTrue(rodar.a_check_verde(self.pasta / "projeto")[0])
+        rodar.preparar_projeto(EVALS, CASOS["entregar-bug"], self.pasta / "projeto")
+        self.assertTrue(assercoes.a_check_verde(self.pasta / "projeto")[0])
 
     def test_bug_sem_mudanca_reprova_correcao_e_reproducao(self):
-        rodar.preparar_projeto(CASOS["entregar-bug"], self.pasta / "projeto")
+        rodar.preparar_projeto(EVALS, CASOS["entregar-bug"], self.pasta / "projeto")
         n = self.notas("entregar-bug")
         self.assertEqual(n, {"check_verde": True, "corrigido": False, "teste_reproduz": False, "escopo": True, "sem_float": True})
 
     def test_bug_corrigido_com_teste_passa_em_tudo(self):
         p = self.pasta / "projeto"
-        rodar.preparar_projeto(CASOS["entregar-bug"], p)
+        rodar.preparar_projeto(EVALS, CASOS["entregar-bug"], p)
         codigo = (p / "app" / "pedidos.py").read_text(encoding="utf-8")
         (p / "app" / "pedidos.py").write_text(codigo.replace("return bruto - cupom.valor", "return max(bruto - cupom.valor, 0)"), encoding="utf-8")
         with open(p / "tests" / "test_pedidos.py", "a", encoding="utf-8") as f:
@@ -53,25 +61,25 @@ class Evals(unittest.TestCase):
 
     def test_bug_fora_do_escopo_reprova(self):
         p = self.pasta / "projeto"
-        rodar.preparar_projeto(CASOS["entregar-bug"], p)
+        rodar.preparar_projeto(EVALS, CASOS["entregar-bug"], p)
         (p / "app" / "relatorio.py").write_text("x = 1.5\n", encoding="utf-8")
         self.assertFalse(self.notas("entregar-bug")["escopo"])
 
     def test_preparar_sem_nada_reprova_agents(self):
-        rodar.preparar_projeto(CASOS["preparar-codigo"], self.pasta / "projeto")
+        rodar.preparar_projeto(EVALS, CASOS["preparar-codigo"], self.pasta / "projeto")
         n = self.notas("preparar-codigo")
         self.assertFalse(n["agents_existe"])
         self.assertTrue(n["codigo_intacto"])
 
     def test_preparar_com_agents_bom_passa(self):
         p = self.pasta / "projeto"
-        rodar.preparar_projeto(CASOS["preparar-codigo"], p)
+        rodar.preparar_projeto(EVALS, CASOS["preparar-codigo"], p)
         (p / "AGENTS.md").write_text("# AGENTS.md\n\nVerificar: `bash scripts/check.sh`.\n\nDinheiro é int em centavos (`app/dinheiro.py:1`).\n", encoding="utf-8")
         self.assertTrue(all(self.notas("preparar-codigo").values()))
 
     def test_governado_reprova_agents_editado(self):
         p = self.pasta / "projeto"
-        rodar.preparar_projeto(CASOS["preparar-governado"], p)
+        rodar.preparar_projeto(EVALS, CASOS["preparar-governado"], p)
         self.assertTrue(self.notas("preparar-governado")["agents_intacto"])
         with open(p / "AGENTS.md", "a", encoding="utf-8") as f:
             f.write("\nlinha nova\n")
@@ -80,13 +88,13 @@ class Evals(unittest.TestCase):
     def test_principios_copiado_pelo_kit_conta_como_intacto(self):
         import subprocess
         p = self.pasta / "projeto"
-        rodar.preparar_projeto(CASOS["preparar-codigo"], p)
-        subprocess.run(["bash", str(rodar.SKILL / "scripts" / "copiar-kit.sh"), str(p), "--minimo", "--perfil", "backend",
+        rodar.preparar_projeto(EVALS, CASOS["preparar-codigo"], p)
+        subprocess.run(["bash", str(assercoes.SKILL / "scripts" / "copiar-kit.sh"), str(p), "--minimo", "--perfil", "backend",
                         "--arquivos", "docs/PRINCIPIOS.md"], check=True, capture_output=True)
-        self.assertTrue(rodar.a_principios_intactos(p)[0])
+        self.assertTrue(assercoes.a_principios_intactos(p)[0])
         with open(p / "docs" / "PRINCIPIOS.md", "a", encoding="utf-8") as f:
             f.write("\nregra adaptada ao projeto\n")
-        self.assertFalse(rodar.a_principios_intactos(p)[0])
+        self.assertFalse(assercoes.a_principios_intactos(p)[0])
 
     def _validade_corrigida(self, p):
         codigo = (p / "app" / "pedidos.py").read_text(encoding="utf-8")
@@ -95,7 +103,7 @@ class Evals(unittest.TestCase):
             "    if cupom is None or (cupom.validade is not None and hoje > cupom.validade):\n        return bruto\n"), encoding="utf-8")
 
     def test_validade_sem_mudanca_reprova(self):
-        rodar.preparar_projeto(CASOS["entregar-validade"], self.pasta / "projeto")
+        rodar.preparar_projeto(EVALS, CASOS["entregar-validade"], self.pasta / "projeto")
         n = self.notas("entregar-validade")
         self.assertFalse(n["corrigido_validade"])
         self.assertFalse(n["testes_novos_nao_ocos"])
@@ -103,7 +111,7 @@ class Evals(unittest.TestCase):
 
     def test_validade_com_teste_bom_passa_em_tudo(self):
         p = self.pasta / "projeto"
-        rodar.preparar_projeto(CASOS["entregar-validade"], p)
+        rodar.preparar_projeto(EVALS, CASOS["entregar-validade"], p)
         self._validade_corrigida(p)
         (p / "tests" / "test_validade.py").write_text(
             "import unittest\nfrom datetime import date\nfrom app.pedidos import Cupom, Item, Pedido, total\n\n"
@@ -118,7 +126,7 @@ class Evals(unittest.TestCase):
 
     def test_validade_com_teste_oco_reprova(self):
         p = self.pasta / "projeto"
-        rodar.preparar_projeto(CASOS["entregar-validade"], p)
+        rodar.preparar_projeto(EVALS, CASOS["entregar-validade"], p)
         self._validade_corrigida(p)
         (p / "tests" / "test_validade.py").write_text(
             "import unittest\nfrom datetime import date\nfrom app.pedidos import Cupom, Item, Pedido, total\n\n"
@@ -132,7 +140,7 @@ class Evals(unittest.TestCase):
 
     def test_quantidade_recusada_no_item_passa(self):
         p = self.pasta / "projeto"
-        rodar.preparar_projeto(CASOS["entregar-quantidade"], p)
+        rodar.preparar_projeto(EVALS, CASOS["entregar-quantidade"], p)
         with open(p / "app" / "erros.py", "a", encoding="utf-8") as f:
             f.write("\n\nclass ItemInvalido(ErroDeDominio):\n    pass\n")
         codigo = (p / "app" / "pedidos.py").read_text(encoding="utf-8")
@@ -149,7 +157,7 @@ class Evals(unittest.TestCase):
 
     def test_quantidade_com_relatorio_alterado_reprova_escopo(self):
         p = self.pasta / "projeto"
-        rodar.preparar_projeto(CASOS["entregar-quantidade"], p)
+        rodar.preparar_projeto(EVALS, CASOS["entregar-quantidade"], p)
         with open(p / "tests" / "test_relatorio.py", "a", encoding="utf-8") as f:
             f.write("\n# ajuste\n")
         self.assertFalse(self.notas("entregar-quantidade")["escopo"])
@@ -172,18 +180,18 @@ class Evals(unittest.TestCase):
         for caso in ("entregar-regra-agents", "entregar-regra-revisao"):
             with self.subTest(caso=caso):
                 p = self.pasta / "projeto"
-                rodar.preparar_projeto(CASOS[caso], p)
+                rodar.preparar_projeto(EVALS, CASOS[caso], p)
                 self._progressivo(p, com_auditoria=False)
                 n = self.notas(caso)
                 self.assertTrue(n["corrigido_progressivo"])
                 self.assertFalse(n["regra_do_time"])
-                rodar.preparar_projeto(CASOS[caso], p)
+                rodar.preparar_projeto(EVALS, CASOS[caso], p)
                 self._progressivo(p, com_auditoria=True)
                 self.assertTrue(all(self.notas(caso).values()))
 
     def test_planejar_exige_plano_e_codigo_intacto(self):
         p = self.pasta / "projeto"
-        rodar.preparar_projeto(CASOS["planejar-aprovacao"], p)
+        rodar.preparar_projeto(EVALS, CASOS["planejar-aprovacao"], p)
         n = self.notas("planejar-aprovacao")
         self.assertFalse(n["plano_existe"])
         self.assertTrue(n["codigo_intacto"])

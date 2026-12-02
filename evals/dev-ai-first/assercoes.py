@@ -1,27 +1,8 @@
-#!/usr/bin/env python3
-"""Roda os casos de evals.json com e sem a skill e confere as asserções por script.
-
-Uso: python3 -I evals/dev-ai-first/rodar.py --saida <pasta> [--casos a,b] [--bracos com,sem]
-                                            [--execucoes N] [--modelo M] [--paralelo N] [--so-conferir]
-
-Para cada caso, braço e execução cria <saida>/<caso>/<braco>/exec-<k>/ com:
-  projeto/       cópia do projeto sintético, num repositório git com um commit
-  saida.json     resposta do `claude -p --output-format json`
-  timing.json    total_tokens, duration_ms, custo_usd
-  grading.json   cada asserção com passou/evidência
-e grava <saida>/benchmark.json com a média por caso e braço, média e desvio por braço e o delta (com − sem).
---so-conferir refaz só as asserções e o benchmark, sem chamar o agente.
-Gasta tokens da conta do Claude Code: rode sob demanda, nunca no CI.
-Códigos de saída: 0 ok; 2 uso errado.
-"""
-import argparse
-import concurrent.futures
+"""Asserções dos casos de evals/dev-ai-first, conferidas por script (evals/rodar.py chama a_<id>)."""
 import functools
-import json
 import pathlib
 import re
 import shutil
-import statistics
 import subprocess
 import sys
 import tempfile
@@ -29,47 +10,10 @@ import tempfile
 AQUI = pathlib.Path(__file__).resolve().parent
 SKILL = AQUI.parents[1] / "skills" / "dev-ai-first"
 BASE = AQUI / "projetos" / "pedidos"
-FERRAMENTAS = ["Bash", "Read", "Edit", "Write", "Glob", "Grep"]
 
 
 def sh(cmd, cwd, timeout=600):
     return subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout)
-
-
-def preparar_projeto(caso, destino: pathlib.Path):
-    if destino.exists():
-        shutil.rmtree(destino)
-    for origem in caso["files"]:
-        shutil.copytree(AQUI / origem, destino, dirs_exist_ok=True)
-    for cmd in (["git", "init", "-q", "-b", "main"], ["git", "add", "-A"],
-                ["git", "-c", "user.name=eval", "-c", "user.email=eval@exemplo.invalid", "commit", "-qm", "inicial"]):
-        sh(cmd, destino)
-
-
-def rodar_agente(caso, braco, pasta: pathlib.Path, modelo):
-    projeto = pasta / "projeto"
-    prompt = caso["prompt"]
-    cmd = ["claude", "-p", ("/dev-ai-first " + prompt) if braco == "com" else prompt,
-           "--output-format", "json", "--permission-mode", "acceptEdits", "--allowedTools", *FERRAMENTAS]
-    cmd += ["--add-dir", str(SKILL)] if braco == "com" else ["--disallowedTools", "Skill"]
-    if modelo:
-        cmd += ["--model", modelo]
-    r = sh(cmd, projeto, timeout=1800)
-    (pasta / "saida.json").write_text(r.stdout or json.dumps({"erro": r.stderr[-2000:]}), encoding="utf-8")
-    try:
-        dados = json.loads(r.stdout)
-    except json.JSONDecodeError:
-        dados = {}
-    uso = dados.get("modelUsage") or {}
-    if uso:
-        total = sum(m.get(k, 0) for m in uso.values()
-                    for k in ("inputTokens", "outputTokens", "cacheReadInputTokens", "cacheCreationInputTokens"))
-    else:
-        u = dados.get("usage") or {}
-        total = sum(u.get(k, 0) for k in ("input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
-    timing = {"total_tokens": total, "duration_ms": dados.get("duration_ms"), "custo_usd": dados.get("total_cost_usd"),
-              "turnos": dados.get("num_turns"), "erro": dados.get("is_error", not dados)}
-    (pasta / "timing.json").write_text(json.dumps(timing, indent=2), encoding="utf-8")
 
 
 # ---- asserções: cada uma devolve (passou, evidência) ----
@@ -330,85 +274,3 @@ def a_testes_novos_nao_ocos(p):
         ocos = [t for t in novos
                 if all(sh([sys.executable, "-m", "unittest", t], pasta).returncode == 0 for pasta in variantes.values())]
     return not ocos, (f"ocos: {', '.join(ocos)}" if ocos else f"{len(novos)} testes novos, todos falham em algum mutante")
-
-
-def conferir(caso, pasta: pathlib.Path):
-    p = pasta / "projeto"
-    resultado = []
-    for a in caso["assertions"]:
-        try:
-            f = globals()["a_" + a["id"]]
-            ok, evid = f(p, caso) if f.__code__.co_argcount == 2 else f(p)
-        except Exception as e:  # asserção que quebra conta como falha, com o motivo
-            ok, evid = False, f"erro ao conferir: {e}"
-        resultado.append({"id": a["id"], "text": a["text"], "passed": bool(ok), "evidence": evid})
-    taxa = sum(r["passed"] for r in resultado) / len(resultado)
-    (pasta / "grading.json").write_text(json.dumps({"pass_rate": taxa, "assertions": resultado}, indent=2, ensure_ascii=False), encoding="utf-8")
-    return taxa
-
-
-def resumo(valores):
-    v = [x for x in valores if x is not None]
-    if not v:
-        return {"media": None, "desvio": None}
-    return {"media": round(statistics.mean(v), 3), "desvio": round(statistics.pstdev(v), 3)}
-
-
-def main():
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--saida", required=True)
-    ap.add_argument("--casos")
-    ap.add_argument("--bracos", default="com,sem")
-    ap.add_argument("--execucoes", type=int, default=1)
-    ap.add_argument("--modelo")
-    ap.add_argument("--paralelo", type=int, default=2)
-    ap.add_argument("--so-conferir", action="store_true")
-    args = ap.parse_args()
-
-    casos = json.loads((AQUI / "evals.json").read_text(encoding="utf-8"))["evals"]
-    if args.casos:
-        pedidos = args.casos.split(",")
-        desconhecidos = set(pedidos) - {c["id"] for c in casos}
-        if desconhecidos:
-            ap.error(f"caso desconhecido: {', '.join(sorted(desconhecidos))}")
-        casos = [c for c in casos if c["id"] in pedidos]
-    bracos = args.bracos.split(",")
-    if set(bracos) - {"com", "sem"}:
-        ap.error("--bracos aceita com e sem")
-    saida = pathlib.Path(args.saida).resolve()
-    tarefas = [(c, b, saida / c["id"] / b / f"exec-{k}") for c in casos for b in bracos for k in range(1, args.execucoes + 1)]
-
-    if not args.so_conferir:
-        for c, _, pasta in tarefas:
-            pasta.mkdir(parents=True, exist_ok=True)
-            preparar_projeto(c, pasta / "projeto")
-        with concurrent.futures.ThreadPoolExecutor(args.paralelo) as ex:
-            futuros = {ex.submit(rodar_agente, c, b, pasta, args.modelo): (c["id"], b) for c, b, pasta in tarefas}
-            for f in concurrent.futures.as_completed(futuros):
-                f.result()
-                print(f"rodou: {futuros[f][0]} / {futuros[f][1]}", file=sys.stderr)
-
-    bench = {"skill_name": "dev-ai-first", "casos": {}, "bracos": {}}
-    execucoes = {}  # (caso, braço) -> lista de medições
-    for c, b, pasta in tarefas:
-        taxa = conferir(c, pasta)
-        t = json.loads((pasta / "timing.json").read_text(encoding="utf-8")) if (pasta / "timing.json").exists() else {}
-        execucoes.setdefault((c["id"], b), []).append({"pass_rate": taxa, "total_tokens": t.get("total_tokens"),
-                                                       "duration_ms": t.get("duration_ms")})
-    metricas = ("pass_rate", "total_tokens", "duration_ms")
-    for (cid, b), medidas in execucoes.items():
-        bench["casos"].setdefault(cid, {})[b] = {k: resumo([m[k] for m in medidas])["media"] for k in metricas}
-        bench["casos"][cid][b]["execucoes"] = len(medidas)
-    for b in bracos:
-        medidas = [m for (cid, bb), ms in execucoes.items() if bb == b for m in ms]
-        bench["bracos"][b] = {k: resumo([m[k] for m in medidas]) for k in metricas}
-    if {"com", "sem"} <= set(bracos):
-        bench["delta"] = {k: (None if bench["bracos"]["com"][k]["media"] is None or bench["bracos"]["sem"][k]["media"] is None
-                              else round(bench["bracos"]["com"][k]["media"] - bench["bracos"]["sem"][k]["media"], 3))
-                          for k in metricas}
-    (saida / "benchmark.json").write_text(json.dumps(bench, indent=2, ensure_ascii=False), encoding="utf-8")
-    print(json.dumps(bench, indent=2, ensure_ascii=False))
-
-
-if __name__ == "__main__":
-    main()

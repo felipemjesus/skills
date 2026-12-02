@@ -8,6 +8,12 @@ Confere o frontmatter do SKILL.md (https://agentskills.io/specification):
 - metadata: mapa de texto para texto, se existir;
 e o corpo do SKILL.md com até 500 linhas.
 
+Confere também as regras duras do padrão de avaliação (docs/avaliacao.md, camada 0):
+- description com gatilho ("Use quando"), escopo negativo ("Não use") e sem < ou >;
+- name sem "claude" nem "anthropic"; sem README.md dentro da skill;
+- caminho citado entre crases existe; todo arquivo de references/ é citado no SKILL.md;
+- a skill tem evals/<skill>/ com evals.json, assercoes.py e ativacao.json (se o repositório tem evals/).
+
 Uso: python3 -I scripts/validar-skills.py [raiz]   (padrão: pasta skills/ do repositório)
 Sai com código 1 se alguma skill for inválida.
 """
@@ -17,6 +23,10 @@ import sys
 
 NOME = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 CAMPOS = {"name", "description", "license", "compatibility", "metadata", "allowed-tools"}
+NEGATIVO = re.compile(r"\b(?:n[ãa]o us(?:e|ar)|do not use|don't use|not (?:intended )?for)\b", re.I)
+GATILHO = re.compile(r"\buse (?:quando|para|when|for|this)\b", re.I)
+CAMINHO = re.compile(r"`((?:references|scripts|assets)/[\w./-]+)`")
+ARQUIVOS_DE_EVAL = ("evals.json", "assercoes.py", "ativacao.json")
 
 
 def ler_frontmatter(texto: str):
@@ -87,6 +97,23 @@ def validar(skill: pathlib.Path) -> list[str]:
     descricao = campos.get("description", "")
     if not 1 <= len(descricao) <= 1024:
         erros.append(f"{arquivo}: description com {len(descricao)} caracteres. Faça isto: escreva entre 1 e 1024.")
+    if "<" in descricao or ">" in descricao:
+        erros.append(f"{arquivo}: description com '<' ou '>'. Faça isto: escreva sem colchetes angulares.")
+    if not GATILHO.search(NEGATIVO.sub("", descricao)):
+        erros.append(f"{arquivo}: description sem gatilho. Faça isto: diga \"Use quando ...\" com as frases do usuário.")
+    if not NEGATIVO.search(descricao):
+        erros.append(f"{arquivo}: description sem escopo negativo. Faça isto: diga \"Não use para ...\".")
+    if "claude" in nome or "anthropic" in nome:
+        erros.append(f"{arquivo}: nome reservado em '{nome}'. Faça isto: tire claude e anthropic do nome.")
+    if (skill / "README.md").exists():
+        erros.append(f"{skill}: README.md dentro da skill. Faça isto: leve a documentação para docs/.")
+    for citado in sorted(set(CAMINHO.findall(corpo))):
+        if not citado.endswith(("...", "/")) and not (skill / citado).exists():
+            erros.append(f"{arquivo}: caminho '{citado}' não existe. Faça isto: corrija o caminho ou crie o arquivo.")
+    for ref in sorted((skill / "references").glob("**/*.md")):
+        relativo = ref.relative_to(skill).as_posix()
+        if relativo not in corpo:
+            erros.append(f"{arquivo}: {relativo} não é citada. Faça isto: aponte para ela no SKILL.md ou remova o arquivo.")
     if "compatibility" in campos and not 1 <= len(campos["compatibility"]) <= 500:
         erros.append(f"{arquivo}: compatibility com {len(campos['compatibility'])} caracteres. Faça isto: até 500.")
     if "metadata" in campos and not isinstance(campos["metadata"], dict):
@@ -105,6 +132,10 @@ def main():
     if not skills:
         sys.exit(f"nenhuma skill encontrada em {raiz}/<skill>/SKILL.md")
     erros = [e for s in skills for e in validar(s)]
+    evals = raiz.resolve().parent / "evals"
+    if evals.is_dir():
+        erros += [f"{s.name}: falta evals/{s.name}/{a}. Faça isto: siga \"Skill nova\" em docs/avaliacao.md."
+                  for s in skills for a in ARQUIVOS_DE_EVAL if not (evals / s.name / a).is_file()]
     for e in erros:
         print(e)
     print(f"skills validadas: {len(skills)}, erros: {len(erros)}")
