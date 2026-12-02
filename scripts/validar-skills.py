@@ -12,7 +12,8 @@ Confere também as regras duras do padrão de avaliação (docs/avaliacao.md, ca
 - description com gatilho ("Use quando"), escopo negativo ("Não use") e sem < ou >;
 - name sem "claude" nem "anthropic"; sem README.md dentro da skill;
 - caminho citado entre crases existe; todo arquivo de references/ é citado no SKILL.md;
-- a skill tem evals/<skill>/ com evals.json, assercoes.py e ativacao.json (se o repositório tem evals/).
+- a skill tem evals/<skill>/ com evals.json, assercoes.py e ativacao.json (se o repositório tem evals/);
+- a versão do metadata.version está no CHANGELOG.md da raiz, na seção da skill ("## <skill>" e "### [versão]").
 
 Uso: python3 -I scripts/validar-skills.py [raiz]   (padrão: pasta skills/ do repositório)
 Sai com código 1 se alguma skill for inválida.
@@ -126,6 +127,17 @@ def validar(skill: pathlib.Path) -> list[str]:
     return erros
 
 
+def versoes_no_changelog(texto: str) -> dict:
+    """{"skill": {"1.0.0", ...}} a partir das seções "## <skill>" e dos títulos "### [versão]"."""
+    versoes, atual = {}, None
+    for linha in texto.splitlines():
+        if linha.startswith("## "):
+            atual = versoes.setdefault(linha[3:].strip(), set())
+        elif linha.startswith("### [") and atual is not None:
+            atual.add(linha[5:].split("]", 1)[0])
+    return versoes
+
+
 def main():
     raiz = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else pathlib.Path(__file__).resolve().parent.parent / "skills"
     skills = sorted(p.parent for p in raiz.glob("*/SKILL.md"))
@@ -136,6 +148,17 @@ def main():
     if evals.is_dir():
         erros += [f"{s.name}: falta evals/{s.name}/{a}. Faça isto: siga \"Skill nova\" em docs/avaliacao.md."
                   for s in skills for a in ARQUIVOS_DE_EVAL if not (evals / s.name / a).is_file()]
+        changelog = evals.parent / "CHANGELOG.md"
+        if not changelog.is_file():
+            erros.append("falta CHANGELOG.md na raiz do repositório. Faça isto: crie com uma seção \"## <skill>\" por skill.")
+        else:
+            registradas = versoes_no_changelog(changelog.read_text(encoding="utf-8"))
+            for s in skills:
+                campos, _ = ler_frontmatter((s / "SKILL.md").read_text(encoding="utf-8"))
+                versao = ((campos or {}).get("metadata") or {}).get("version") if isinstance((campos or {}).get("metadata"), dict) else None
+                if versao and versao not in registradas.get(s.name, set()):
+                    erros.append(f"versão {versao} de {s.name} fora do CHANGELOG.md. "
+                                 f"Faça isto: acrescente \"### [{versao}] - <data>\" na seção \"## {s.name}\".")
     for e in erros:
         print(e)
     print(f"skills validadas: {len(skills)}, erros: {len(erros)}")

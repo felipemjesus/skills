@@ -117,9 +117,28 @@ class ValidarSkills(unittest.TestCase):
         destino.mkdir(parents=True)
         (destino / "SKILL.md").write_text(f"---\nname: s\ndescription: {self.BOA}\n---\n# S\n", encoding="utf-8")
         rodar = lambda: subprocess.run(["python3", "-I", str(VALIDADOR), str(raiz / "skills")], capture_output=True, text=True).stdout
+        (raiz / "CHANGELOG.md").write_text("# Changelog\n\n## s\n\n### [1.0.0] - 2026-01-01\n", encoding="utf-8")
         for arquivo in ("evals.json", "assercoes.py", "ativacao.json"):
             self.assertIn(f"falta evals/s/{arquivo}", rodar())
             (raiz / "evals" / "s" / arquivo).write_text("{}", encoding="utf-8")
+        self.assertIn("erros: 0", rodar())
+
+    def test_versao_da_skill_precisa_estar_no_changelog(self):
+        raiz = self.raiz / "repo"
+        for arquivo in ("evals.json", "assercoes.py", "ativacao.json"):
+            (raiz / "evals" / "s").mkdir(parents=True, exist_ok=True)
+            (raiz / "evals" / "s" / arquivo).write_text("{}", encoding="utf-8")
+        destino = raiz / "skills" / "s"
+        destino.mkdir(parents=True)
+        (destino / "SKILL.md").write_text(
+            f'---\nname: s\ndescription: {self.BOA}\nmetadata:\n  version: "1.1.0"\n---\n# S\n', encoding="utf-8")
+        rodar = lambda: subprocess.run(["python3", "-I", str(VALIDADOR), str(raiz / "skills")], capture_output=True, text=True).stdout
+        self.assertIn("falta CHANGELOG.md", rodar())
+        changelog = raiz / "CHANGELOG.md"
+        # a versão em outra skill, ou só citada no texto, não conta
+        changelog.write_text("# Changelog\n\n## s\n\n### [1.0.0] - 2026-01-01\n- veio antes da 1.1.0\n\n## outra\n\n### [1.1.0] - 2026-01-02\n", encoding="utf-8")
+        self.assertIn("versão 1.1.0 de s fora do CHANGELOG.md", rodar())
+        changelog.write_text("# Changelog\n\n## s\n\n### [1.1.0] - 2026-01-02\n\n### [1.0.0] - 2026-01-01\n", encoding="utf-8")
         self.assertIn("erros: 0", rodar())
 
 
