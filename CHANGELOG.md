@@ -76,8 +76,6 @@ Avaliação: [registro da 3.6.0](docs/avaliacoes/dev-ai-first-3.6.0.md).
 
 ### [3.1.0] - 14/11/2026
 
-Sem tag nem release.
-
 #### Adicionado
 - Seção Armadilhas no `SKILL.md`, com os erros que agentes cometeram nas avaliações ([#3](https://github.com/felipemjesus/skills/pull/3)).
 - `--help`, códigos de saída e `--limite` em todos os scripts.
@@ -100,7 +98,7 @@ Depois de quatro rodadas em projetos reais, com A/B às cegas: documento longo g
 
 ### [1.0.0] - 05/11/2026
 
-Sem tag nem release. Primeira versão publicada: a enviada ao Desafio Elevate, com metadados e ajustes para os scripts rodarem também no macOS. Não houve versão 2.x publicada.
+Primeira versão publicada: a enviada ao Desafio Elevate, com metadados e ajustes para os scripts rodarem também no macOS. Não houve versão 2.x publicada.
 
 #### Adicionado
 - Modos preparar (pasta vazia ou código existente) e entregar (entender, planejar, teste primeiro, verificar, revisar, PR), com os atalhos `retomar`, `revisar` e `pr`.
@@ -112,4 +110,6 @@ Sem tag nem release. Primeira versão publicada: a enviada ao Desafio Elevate, c
 [3.4.0]: https://github.com/felipemjesus/skills/releases/tag/v3.4.0
 [3.3.0]: https://github.com/felipemjesus/skills/releases/tag/v3.3.0
 [3.2.0]: https://github.com/felipemjesus/skills/releases/tag/v3.2.0
+[3.1.0]: https://github.com/felipemjesus/skills/releases/tag/v3.1.0
 [3.0.0]: https://github.com/felipemjesus/skills/releases/tag/v3.0.0
+[1.0.0]: https://github.com/felipemjesus/skills/releases/tag/v1.0.0
