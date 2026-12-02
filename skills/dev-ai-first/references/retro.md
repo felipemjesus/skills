@@ -32,4 +32,4 @@ Em ordem de severidade, cada item com:
 - o destino (tabela acima) e o texto ou comando proposto;
 - o custo: linhas a mais no `AGENTS.md` (meta: zero ou negativo) ou o comando a configurar.
 
-Não aplique nada: o dev escolhe os itens; aplique só os escolhidos, um por vez, e rode `verificar-links.sh` e `verificar-citacoes.sh --alterados` no fim. Mudança de lint, CI ou hook é ação de "Perguntar antes".
+Não aplique nada: o dev escolhe os itens; aplique só os escolhidos, um por vez, e rode `bash <pasta da skill>/scripts/verificar-links.sh <projeto> --alterados` e `bash <pasta da skill>/scripts/verificar-citacoes.sh <projeto> --alterados` no fim. Mudança de lint, CI ou hook é ação de "Perguntar antes".

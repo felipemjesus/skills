@@ -19,10 +19,9 @@ Preencha o modelo do projeto; sem modelo, use:
 - **Perguntar antes:** cada item do diff que exigia autorização (dependência, migração, contrato, configuração), com a autorização citada literalmente (a frase da demanda que o exige, a resposta do dev, ou a linha de "Decisões registradas" do `AGENTS.md`).
 
 Regras:
-- Sem dados do arquivo da tarefa (`/dev-ai-first pr` avulso), não invente o RED nem as decisões: escreva "não registrado" e pergunte ao dev o que souber.
+- Sem dados no arquivo da tarefa nem na conversa (`/dev-ai-first pr` avulso), não invente o RED nem as decisões: escreva "não registrado" e pergunte ao dev o que souber.
 - Confira cada frase contra o diff antes de entregar: afirmação que o diff não sustenta sai.
 - PR com mais de ~400 linhas alteradas (sem gerados) ou com mais de um assunto: sugira dividir.
-- Nenhuma menção a IA, agente ou ferramenta na descrição, no título ou nos commits (sem `Co-Authored-By` nem "gerado com").
 
 ## Entregar
-Mostre a descrição ao dev e grave-a no arquivo da tarefa. Abra o PR/MR (`gh pr create`, `glab mr create`) só se o dev pedir; push é ação dele.
+Mostre a descrição ao dev e grave-a no arquivo da tarefa, se houver. Abra o PR/MR (`gh pr create`, `glab mr create`) só se o dev pedir; push é ação dele.

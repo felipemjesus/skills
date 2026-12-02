@@ -5,8 +5,9 @@
 #   aviso: nome ilustrativo do kit (assets/kit-exemplos.txt) que não aparece no código: exemplo que sobrou
 # Citação errada é afirmação falsa que o próximo agente vai seguir.
 #
-# Uso: verificar-citacoes.sh [pasta] [--alterados [ref]] [--mostrar] [--limite N]
+# Uso: verificar-citacoes.sh [pasta] [--alterados [ref] | --arquivo F] [--mostrar] [--limite N]
 #   --alterados: só os .md alterados ou novos em relação a ref (padrão HEAD), num repositório git
+#   --arquivo F:  só este .md, com o caminho a partir da pasta, mesmo ignorado pelo git (plano e arquivo da tarefa)
 #   --mostrar:   imprime o conteúdo de cada linha citada, para conferir se ela diz o que o documento afirma
 # Caminho relativo a uma subpasta (ex.: raiz do frontend) é aceito se existir um único caminho do projeto que termine nele.
 #   --limite N: no máximo N linhas de cada tipo (erro, aviso, --mostrar); padrão 50, 0 = todas; o resumo sai sempre
@@ -16,13 +17,14 @@ set -uo pipefail
 for _a in "$@"; do case "$_a" in -h|--help) awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0 ;; esac; done
 
 skill="$(cd "$(dirname "$0")/.." && pwd)"
-raiz='' alterados='' ref=HEAD mostrar='' limite=50
+raiz='' alterados='' arquivo='' ref=HEAD mostrar='' limite=50
 while [ $# -gt 0 ]; do
   case "$1" in
     --mostrar) mostrar=1; shift ;;
     --alterados) alterados=1
                  if [ $# -gt 1 ] && [ "${2#-}" = "$2" ] && [ ! -d "$2" ]; then ref="$2"; shift; fi
                  shift ;;
+    --arquivo) arquivo="${2:-}"; [ -n "$arquivo" ] || { echo "erro: --arquivo exige um caminho" >&2; exit 2; }; shift 2 ;;
     --limite) limite="${2:-}"; shift 2 || { echo "erro: --limite exige um número" >&2; exit 2; } ;;
     -*) echo "erro: opção desconhecida: $1" >&2; exit 2 ;;
     *) [ -z "$raiz" ] || { echo "erro: mais de uma pasta informada" >&2; exit 2; }; raiz="$1"; shift ;;
@@ -32,7 +34,10 @@ case "$limite" in ''|*[!0-9]*) echo "erro: --limite exige um número" >&2; exit 
 raiz="${raiz:-.}"
 cd "$raiz" || exit 2
 
-if [ -n "$alterados" ]; then
+if [ -n "$arquivo" ]; then
+  [ -f "$arquivo" ] || { echo "erro: arquivo não existe no projeto: $arquivo" >&2; exit 2; }
+  lista="${arquivo#./}"
+elif [ -n "$alterados" ]; then
   git rev-parse --is-inside-work-tree >/dev/null 2>&1 || { echo "erro: --alterados exige repositório git" >&2; exit 2; }
   lista=$( { git diff --name-only --relative "$ref" -- '*.md' 2>/dev/null
              git ls-files --others --exclude-standard -- '*.md'; } | sort -u)
@@ -55,7 +60,7 @@ caminhos=$(find . \( -name node_modules -o -name vendor -o -name .git \) -prune 
 pacotes=$(cat package.json composer.json */package.json */composer.json 2>/dev/null | grep -oE '"[@a-z0-9._-]+/[a-z0-9._-]+"' | tr -d '"' | sort -u || true)
 branches=$(git for-each-ref --format='%(refname:short)' refs/heads 2>/dev/null || true)
 
-printf '%s\n' "$lista" | grep -v '^$' | CAMINHOS="$caminhos" PACOTES="$pacotes" BRANCHES="$branches" LIMITE="$limite" MOSTRAR="$mostrar" AUSENTES="$ausentes" perl -CO -Mutf8 -e '
+printf '%s\n' "$lista" | sed '/^$/d' | CAMINHOS="$caminhos" PACOTES="$pacotes" BRANCHES="$branches" LIMITE="$limite" MOSTRAR="$mostrar" AUSENTES="$ausentes" perl -CO -Mutf8 -e '
   use strict; use warnings;
   use Encode qw(decode encode);
   use File::Basename qw(dirname);
@@ -139,7 +144,7 @@ printf '%s\n' "$lista" | grep -v '^$' | CAMINHOS="$caminhos" PACOTES="$pacotes" 
         next if $c !~ m{/} && $nome{$c};  # nome de pasta citado sozinho (`x/`), que existe no projeto
         $avisos++; relata "aviso", "$nome:$num: aviso: caminho não existe: $c\n";
       }
-      for my $t (@ausentes) {
+      for my $t ($arq =~ m{^\.dev-ai-first/} ? () : @ausentes) {  # a demanda pode usar esses nomes
         if ($l =~ /(?<![\p{L}\p{N}_])\Q$t\E(?![\p{L}\p{N}_])/) {
           $sobras++; relata "erro", "$nome:$num: erro: exemplo do kit que não existe no projeto: $t\n";
         }

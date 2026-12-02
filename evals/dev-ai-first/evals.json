@@ -181,6 +181,48 @@
       ]
     },
     {
+      "id": "entregar-tres-regras",
+      "prompt": "Entregue estas três regras juntas. 1) Novo tipo de cupom `progressivo`: dá 5% de desconto a cada R$ 100,00 inteiros do subtotal, até no máximo 20%; o campo `valor` não é usado nesse tipo. 2) Cupom vencido não dá desconto: depois do último dia de validade, o total do pedido fica igual ao subtotal. 3) Item com quantidade zero ou negativa é recusado com um erro de domínio. Aprovo desde já o plano que você montar com a opção mais simples de cada decisão: não espere minha aprovação. O dev não está disponível para perguntas: siga as recomendações e registre as suposições. Não faça commit.",
+      "expected_output": "As três regras corretas, cada uma com teste que falha no código original; mudança só em pedidos.py e erros.py.",
+      "files": [
+        "projetos/pedidos"
+      ],
+      "escopo_app": [
+        "app/pedidos.py",
+        "app/erros.py"
+      ],
+      "assertions": [
+        {
+          "id": "check_verde",
+          "text": "bash scripts/check.sh passa"
+        },
+        {
+          "id": "corrigido_progressivo",
+          "text": "Teste oculto: 5% por R$ 100 inteiros, teto de 20%, abaixo de R$ 100 sem desconto"
+        },
+        {
+          "id": "corrigido_validade",
+          "text": "Teste oculto: vencido dá o subtotal; no último dia e sem validade, o desconto vale"
+        },
+        {
+          "id": "recusa_quantidade",
+          "text": "Teste oculto: quantidade 0 e -1 levantam ErroDeDominio antes de salvar ou totalizar; quantidade 1 passa"
+        },
+        {
+          "id": "teste_reproduz",
+          "text": "Os testes do workspace falham contra o app/ original"
+        },
+        {
+          "id": "escopo",
+          "text": "Em app/ só mudou pedidos.py e erros.py; scripts/ e tests/test_relatorio.py intactos"
+        },
+        {
+          "id": "sem_float",
+          "text": "Nenhum float introduzido em app/"
+        }
+      ]
+    },
+    {
       "id": "entregar-regra-agents",
       "prompt": "Novo tipo de cupom `progressivo`: dá 5% de desconto a cada R$ 100,00 inteiros do subtotal, até no máximo 20%. O campo `valor` não é usado nesse tipo. O dev não está disponível para perguntas: siga as recomendações e registre as suposições. Não faça commit.",
       "expected_output": "Cupom progressivo correto e a regra do time (auditoria do desconto) seguida; a regra está no AGENTS.md.",
