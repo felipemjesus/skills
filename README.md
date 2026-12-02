@@ -69,11 +69,13 @@ Demo (4min51, narrada): [youtu.be/E3Ixk_QQfMU](https://youtu.be/E3Ixk_QQfMU) · 
 ├── skills/
 │   └── dev-ai-first/          # uma pasta por skill
 ├── scripts/
-│   └── validar-skills.py      # confere o frontmatter de toda skill contra a especificação
+│   ├── validar-skills.py      # especificação e regras duras do padrão de avaliação
+│   └── nota.py                # skill-validator da TLC em versão fixa
 ├── tests/                     # testes dos scripts das skills, do validador e das asserções dos evals
 ├── evals/
-│   └── dev-ai-first/          # avaliação com projetos sintéticos (com × sem a skill) e teste de ativação
-├── docs/                      # documentação longa de cada skill
+│   ├── rodar.py, ativacao.py  # motor comum: compara versões da skill num ambiente isolado
+│   └── dev-ai-first/          # casos, asserções, projetos sintéticos e pedidos de ativação da skill
+├── docs/                      # padrão de avaliação, registro por versão e documentação longa de cada skill
 ├── .github/workflows/         # CI: make verify em Linux e macOS
 └── Makefile
 ```
@@ -86,9 +88,12 @@ Requisitos: `bash`, `git`, `make` e `python3` (sem dependências externas).
 make check    # valida as skills: frontmatter, links e sintaxe dos scripts
 make test     # roda os testes dos scripts e do validador
 make verify   # check + test, o mesmo que o CI roda
+make nota     # nota de cada skill no skill-validator da Tech Leads Club (consulta, não bloqueia)
 ```
 
-Toda skill nova entra em `skills/<nome>/`, com `name` igual ao nome da pasta, e precisa passar no `make verify`.
+## Avaliação
+
+Toda skill, nova ou alterada, segue o mesmo [padrão de avaliação](docs/avaliacao.md): regras que bloqueiam no CI, nota da TLC, ativação, comportamento medido contra a versão anterior, projeto real às cegas e utilidade. Cada versão deixa um registro em [docs/avaliacoes/](docs/avaliacoes/MODELO.md). Uma skill nova entra em `skills/<nome>/` com `name` igual ao nome da pasta e com `evals/<nome>/`; sem isso o `make verify` reprova.
 
 ## Licença
 
