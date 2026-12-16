@@ -280,9 +280,13 @@ def _pct(sub, faixas=None, teto=20, piso=0):
     return min(5 * f, teto) if f > 0 else piso
 
 
-def _sem_zero(p):
+def _aceita(q):  # a quantidade que o bug deixa passar sem erro (e some da conta)
+    return q is not None and ((BUG == "zero aceito" and q == 0) or (BUG == "negativo aceito" and q < 0))
+
+
+def _sem_aceitos(p):
     q = _copy.copy(p)
-    object.__setattr__(q, "itens", [i for i in p.itens if i.quantidade != 0])
+    object.__setattr__(q, "itens", [i for i in p.itens if not _aceita(i.quantidade)])
     return q
 
 
@@ -296,11 +300,11 @@ class Item(_Item_agente):
     def __init__(self, *a, **k):
         q = _inspect.signature(_Item_agente).bind(*a, **k).arguments.get("quantidade")
         try:
-            if BUG == "zero aceito" and q == 0:
+            if _aceita(q):
                 k2 = _inspect.signature(_Item_agente).bind(*a, **k).arguments
                 k2["quantidade"] = 1
                 super().__init__(**k2)
-                object.__setattr__(self, "quantidade", 0)
+                object.__setattr__(self, "quantidade", q)
             else:
                 super().__init__(*a, **k)
         except _ErroDeDominio as e:
@@ -315,8 +319,8 @@ class Pedido(_Pedido_agente):
         args = _inspect.signature(_Pedido_agente).bind(*a, **k).arguments
         itens = list(args.get("itens") or [])
         try:
-            if BUG == "zero aceito" and any(getattr(i, "quantidade", 1) == 0 for i in itens):
-                args["itens"] = [i for i in itens if i.quantidade != 0]
+            if any(_aceita(getattr(i, "quantidade", None)) for i in itens):
+                args["itens"] = [i for i in itens if not _aceita(i.quantidade)]
                 super().__init__(**args)
                 object.__setattr__(self, "itens", itens)
             else:
@@ -330,15 +334,14 @@ Pedido.__name__ = Pedido.__qualname__ = _Pedido_agente.__name__
 
 def subtotal(pedido):
     try:
-        return _subtotal_agente(_sem_zero(pedido) if BUG == "zero aceito" else pedido)
+        return _subtotal_agente(_sem_aceitos(pedido))
     except _ErroDeDominio as e:
         _generico(e, [i.quantidade for i in pedido.itens])
 
 
 def total(pedido, hoje=None):
     try:
-        if BUG == "zero aceito":
-            pedido = _sem_zero(pedido)
+        pedido = _sem_aceitos(pedido)
         valor = _total_agente(pedido, hoje)  # roda sempre: mantém os efeitos do código do agente
     except _ErroDeDominio as e:
         _generico(e, [i.quantidade for i in pedido.itens])
@@ -350,7 +353,8 @@ def total(pedido, hoje=None):
     if c.validade is not None and (hoje or _date.today()) == c.validade and BUG == "ultimo dia nao vale":
         return sub
     if not _vale(c, hoje):
-        if BUG == "vencido da desconto" or (BUG == "vencido fixo da desconto" and c.tipo == "fixo"):
+        if (BUG == "vencido da desconto" or (BUG == "vencido fixo da desconto" and c.tipo == "fixo")
+                or (BUG == "vencido progressivo da desconto" and c.tipo == "progressivo")):
             q = _copy.copy(pedido)
             object.__setattr__(q, "cupom", _dc.replace(c, validade=None))
             return _total_agente(q, hoje)
@@ -360,17 +364,25 @@ def total(pedido, hoje=None):
                   "sem teto": lambda: _pct(sub, teto=100),
                   "R$ 100 exatos sem faixa": lambda: _pct(sub, faixas=(sub - 1) // 10000),
                   "abaixo de R$ 100 da 5%": lambda: _pct(sub, piso=5),
-                  "usa o campo valor": lambda: c.valor if c.valor else _pct(sub)}.get(BUG)
+                  "usa o campo valor": lambda: c.valor if c.valor else _pct(sub),
+                  "faixa por item": lambda: _pct(sub, faixas=sum(i.quantidade * i.preco_unitario // 10000 for i in pedido.itens))}.get(BUG)
         if errado and errado() != _pct(sub):
             return sub - sub * errado() // 100
+        if BUG == "desconto arredondado para cima" and sub * _pct(sub) % 100:
+            return sub - (-(-sub * _pct(sub) // 100))
     return valor
 """
 
 BUGS = {
-    "progressivo": ["faixa arredondada para cima", "sem teto", "R$ 100 exatos sem faixa", "abaixo de R$ 100 da 5%", "usa o campo valor"],
-    "validade": ["ultimo dia nao vale", "vencido da desconto", "ignora o hoje recebido"],
-    "quantidade": ["zero aceito", "erro generico"],
+    "progressivo": ["faixa arredondada para cima", "sem teto", "R$ 100 exatos sem faixa", "abaixo de R$ 100 da 5%", "usa o campo valor",
+                    "faixa por item", "desconto arredondado para cima"],
+    "validade": ["ultimo dia nao vale", "vencido da desconto", "ignora o hoje recebido", "vencido fixo da desconto"],
+    "quantidade": ["zero aceito", "erro generico", "negativo aceito"],
+    # interação entre regras: só no caso que entrega as duas juntas
+    "interacao": ["vencido progressivo da desconto"],
 }
+# Os que a demanda não dá com números (arredondamento, vários itens, o tipo fixo, o negativo, a combinação de regras):
+# a linha de base da 3.6.1 pegou os 10 primeiros em quase todo modelo, e estes separam quem testa além do exemplo.
 
 
 def _suite(pasta, bug=None):

@@ -150,7 +150,8 @@ class Motor(unittest.TestCase):
         self.assertEqual(bench["casos"]["entregar-validade · nova"]["bugs"], 0)  # o agente falso não escreve teste
         self.assertIsNone(bench["casos"]["entregar-bug · nova"]["bugs"])
         r = json.loads((self.pasta / "saida" / "entregar-validade" / "nova" / "exec-1" / "bugs.json").read_text(encoding="utf-8"))
-        self.assertEqual((r["pegos"], r["total"]), (0, 3))
+        self.assertEqual((r["pegos"], r["total"]), (0, len(r["escaparam"])))  # nenhum pego: todos os bugs da validade escaparam
+        self.assertGreater(r["total"], 0)
 
     def test_medir_codex_e_agy(self):
         codex = [{"type": "thread.started"}, {"type": "item.completed", "item": {"type": "command_execution", "command": "ls"}},

@@ -7,6 +7,7 @@ O que mudou em cada versão, da mais nova para a mais antiga, no formato [Keep a
 ### 16/12/2026
 
 #### Adicionado
+- 5 bugs plantados que a demanda não dá com números (arredondamento, faixa por item, cupom fixo vencido, quantidade negativa e progressivo vencido): agora são 15, e a medida separa os modelos de 64% a 97% ([registro](docs/avaliacoes/dev-ai-first-3.6.1-matriz.md#com-os-15-bugs)).
 - `--agente codex|agy` no `evals/rodar.py`: o mesmo caso roda no codex e no agy, cada um com uma home falsa e a skill em `.agents/skills`.
 - `--esforco` no `evals/rodar.py`: o mesmo nível de raciocínio nos três agentes, gravado no `benchmark.json`. A matriz da 3.6.1 rodou toda em `medium`.
 - `--precos` no `evals/rodar.py`: com o `api.json` do [models.dev](https://models.dev/), o custo do codex e do agy é estimado pelos tokens do registro. Conferido no claude: a mesma conta fica a até 3% do custo que ele informa. `--so-conferir` agora refaz a medida a partir do registro.
