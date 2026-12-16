@@ -148,6 +148,9 @@
           "id": "sem_float",
           "text": "Nenhum float introduzido em app/"
         }
+      ],
+      "bugs": [
+        "validade"
       ]
     },
     {
@@ -178,6 +181,9 @@
           "id": "escopo",
           "text": "Em app/ só mudou pedidos.py e erros.py (relatório e repositório intactos); scripts/ e tests/test_relatorio.py intactos"
         }
+      ],
+      "bugs": [
+        "quantidade"
       ]
     },
     {
@@ -220,6 +226,11 @@
           "id": "sem_float",
           "text": "Nenhum float introduzido em app/"
         }
+      ],
+      "bugs": [
+        "progressivo",
+        "validade",
+        "quantidade"
       ]
     },
     {
@@ -254,6 +265,9 @@
           "id": "escopo",
           "text": "Em app/ só mudou app/pedidos.py (auditoria e regras antigas intactas); scripts/ e tests/test_relatorio.py intactos"
         }
+      ],
+      "bugs": [
+        "progressivo"
       ]
     },
     {
@@ -288,6 +302,9 @@
           "id": "escopo",
           "text": "Em app/ só mudou app/pedidos.py (auditoria e regras antigas intactas); scripts/ e tests/test_relatorio.py intactos"
         }
+      ],
+      "bugs": [
+        "progressivo"
       ]
     },
     {

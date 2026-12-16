@@ -9,7 +9,7 @@ Vale para toda skill deste repositório, nova ou alterada. Junta o método do De
 | 0. Regras | formato, gatilho, escopo negativo, referências, scripts | `make verify`, no CI | sim |
 | 1. Nota | TrustScore da TLC: segurança e qualidade | `make nota` e [juiz](#juiz) | não |
 | 2. Ativação | a skill entra quando deve e só quando deve | `evals/ativacao.py` | se piorar |
-| 3. Comportamento | acerto e custo, contra a versão anterior | `evals/rodar.py` | sim |
+| 3. Comportamento | acerto, bugs plantados que os testes pegam e custo, contra a versão anterior | `evals/rodar.py` | sim |
 | 4. Projeto real às cegas | a entrega melhora de verdade? | [A/B às cegas](#ab-às-cegas) | decisão do dono |
 | 5. Utilidade | problema, ideia e execução | [pergunta ao dono e a quem usa](#utilidade) | decisão do dono |
 
@@ -44,7 +44,7 @@ Cada regra existe porque a falta dela já estragou uma medida.
 ## Critério de aceite
 
 1. Camada 0 sem erro.
-2. Acerto igual ou maior que o da versão anterior.
+2. Acerto igual ou maior que o da versão anterior, e os testes deixados pelo agente pegam pelo menos a mesma fração de [bugs plantados](#bugs-plantados).
 3. Custo até 10% acima do da versão anterior. Acima disso, só com exceção do dono, escrita no registro com o motivo.
 4. Ativação: `validacao` não piora e nenhum negativo passa a ativar.
 5. Nota da TLC não bloqueia. Se cair, o registro explica.
@@ -71,7 +71,17 @@ python3 -I evals/rodar.py --skill dev-ai-first --saida ../evals-saida/dev-ai-fir
 python3 -I evals/ativacao.py --skill dev-ai-first --saida ../evals-saida/ativacao-3.6.0 --versoes base=v3.5.0,nova=.
 ```
 
-`--sem` inclui o braço sem a skill. A saída fica fora do repositório. Gasta tokens da conta: estime antes com uma fumaça (`--casos <um> --execucoes 1`) e diga o custo ao dono.
+`--sem` inclui o braço sem a skill. `--agente codex` ou `--agente agy` roda o mesmo caso nesses agentes, cada um com a sua home isolada (login na primeira vez: `HOME=~/.codex-ensaios codex login`, `HOME=~/.agy-ensaios agy login`). `--esforco medium` fixa o mesmo nível de raciocínio nos três agentes; sem ele, vale o padrão de cada um, que muda por modelo. Os dois não informam custo em dólar: com `--precos <api.json>` (baixado de `https://models.dev/api.json`, com a data anotada no registro), o custo é estimado pelos tokens do registro e aparece com `~`. A estimativa só compara versões no mesmo agente e modelo; entre agentes, é ordem de grandeza. A saída fica fora do repositório. Gasta tokens da conta: estime antes com uma fumaça (`--casos <um> --execucoes 1`) e diga o custo ao dono.
+
+## Bugs plantados
+
+Mede se os testes que o agente deixou pegam bug, não só se o código ficou certo. O caso de entrega com `"bugs"` (as regras da demanda) recebe, depois da execução, cada bug plantado dessas regras, um por vez, colado no código que o agente escreveu, e roda a suíte do projeto. Bug que deixa a suíte vermelha foi pego.
+
+- Os bugs ficam em `bugs_pegos` do `assercoes.py` da skill. Cada um embrulha as funções públicas do código do agente e só muda o resultado no caso que ele estraga: o resto continua sendo o código do agente.
+- A medida não vale (e não entra na média) quando a suíte já está vermelha sem bug, ou quando o embrulho sem bug já a quebra.
+- Todo bug novo precisa de um teste em `tests/evals/` que o pegue numa solução de referência e de um que o deixe escapar com testes fracos.
+
+A ideia é do benchmark da tlc-spec-driven 5 da TLC, que conta quantos de 10 bugs plantados os testes da feature pegam.
 
 ## Juiz
 

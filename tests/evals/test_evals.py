@@ -203,6 +203,88 @@ class Evals(unittest.TestCase):
             f.write("\n# implementou antes da aprovação\n")
         self.assertFalse(self.notas("planejar-aprovacao")["codigo_intacto"])
 
+    def _tres_regras(self, p, testes, validar_no_total=False):
+        """Solução de referência das três regras, com os testes dados."""
+        codigo = (p / "app" / "pedidos.py").read_text(encoding="utf-8")
+        codigo = codigo.replace("from app.erros import CupomInvalido", "from app.erros import CupomInvalido, ErroDeDominio")
+        if not validar_no_total:
+            codigo = codigo.replace("    preco_unitario: int  # centavos\n",
+                                    "    preco_unitario: int  # centavos\n\n    def __post_init__(self):\n"
+                                    "        if self.quantidade <= 0:\n            raise ErroDeDominio(f'quantidade {self.quantidade}')\n")
+        validacao = ("    if any(i.quantidade <= 0 for i in pedido.itens):\n        raise ErroDeDominio('quantidade')\n"
+                     if validar_no_total else "")
+        codigo = codigo.replace("    bruto = subtotal(pedido)\n", validacao + "    bruto = subtotal(pedido)\n")
+        codigo = codigo.replace("    if cupom is None:\n", "    if cupom is None or (cupom.validade is not None and hoje > cupom.validade):\n")
+        codigo = codigo.replace('    raise CupomInvalido(f"tipo de cupom desconhecido',
+                                '    if cupom.tipo == "progressivo":\n        pct = min((bruto // 10000) * 5, 20)\n'
+                                '        return bruto - bruto * pct // 100\n    raise CupomInvalido(f"tipo de cupom desconhecido')
+        (p / "app" / "pedidos.py").write_text(codigo, encoding="utf-8")
+        (p / "tests" / "test_regras.py").write_text(
+            "import unittest\nfrom datetime import date\nfrom app.erros import ErroDeDominio\n"
+            "from app.pedidos import Cupom, Item, Pedido, total\n\n"
+            "def prog(sub, valor=0):\n    return Pedido(id='x', itens=[Item('a', 1, sub)], cupom=Cupom('P', 'progressivo', valor))\n\n"
+            "def venc(tipo, valor):\n    return Pedido(id='x', itens=[Item('a', 1, 1000)], cupom=Cupom('V', tipo, valor, validade=date(2026, 3, 10)))\n\n"
+            "class Regras(unittest.TestCase):\n" + testes, encoding="utf-8")
+
+    TESTES_BONS = (
+        "    def test_progressivo(self):\n"
+        "        for sub, esperado in ((25000, 22500), (120000, 96000), (9999, 9999), (10000, 9500), (19999, 19000)):\n"
+        "            self.assertEqual(total(prog(sub)), esperado, sub)\n"
+        "    def test_progressivo_ignora_valor(self):\n        self.assertEqual(total(prog(25000, valor=50)), 22500)\n"
+        "    def test_validade(self):\n"
+        "        self.assertEqual(total(venc('percentual', 10), hoje=date(2026, 3, 11)), 1000)\n"
+        "        self.assertEqual(total(venc('fixo', 300), hoje=date(2026, 3, 11)), 1000)\n"
+        "        self.assertEqual(total(venc('percentual', 10), hoje=date(2026, 3, 10)), 900)\n"
+        "    def test_quantidade(self):\n"
+        "        for q in (0, -1):\n"
+        "            with self.assertRaises(ErroDeDominio):\n"
+        "                total(Pedido(id='x', itens=[Item('a', q, 100)]))\n")
+
+    def test_bugs_projeto_sem_a_demanda_nao_pega_nenhum(self):
+        p = self.pasta / "projeto"
+        rodar.preparar_projeto(EVALS, CASOS["entregar-tres-regras"], p)
+        self.assertEqual(assercoes.bugs_pegos(p, CASOS["entregar-tres-regras"]["bugs"])["pegos"], 0)
+
+    def test_bugs_testes_bons_pegam_os_dez_onde_quer_que_valide(self):
+        for no_total in (False, True):
+            with self.subTest(validar_no_total=no_total):
+                p = self.pasta / "projeto"
+                rodar.preparar_projeto(EVALS, CASOS["entregar-tres-regras"], p)
+                self._tres_regras(p, self.TESTES_BONS, validar_no_total=no_total)
+                r = assercoes.bugs_pegos(p, CASOS["entregar-tres-regras"]["bugs"])
+                self.assertEqual((r["pegos"], r["total"], r["escaparam"]), (10, 10, []))
+
+    def test_bugs_testes_fracos_deixam_escapar(self):
+        p = self.pasta / "projeto"
+        rodar.preparar_projeto(EVALS, CASOS["entregar-tres-regras"], p)
+        self._tres_regras(p, "    def test_duas_faixas(self):\n        self.assertEqual(total(prog(25000)), 22500)\n")
+        r = assercoes.bugs_pegos(p, CASOS["entregar-tres-regras"]["bugs"])
+        self.assertEqual(r["escaparam"], ["sem teto", "R$ 100 exatos sem faixa", "abaixo de R$ 100 da 5%", "usa o campo valor",
+                                          *assercoes.BUGS["validade"], *assercoes.BUGS["quantidade"]])
+
+    def test_bugs_medida_nao_depende_do_dia_em_que_roda(self):
+        p = self.pasta / "projeto"
+        rodar.preparar_projeto(EVALS, CASOS["entregar-validade"], p)
+        self._validade_corrigida(p)
+        (p / "tests" / "test_validade.py").write_text(
+            "import unittest\nfrom datetime import date, timedelta\nfrom app.pedidos import Cupom, Item, Pedido, total\n\n"
+            "HOJE = date.today()\n\n"
+            "class Validade(unittest.TestCase):\n"
+            "    def test_vencido_ontem(self):\n"
+            "        c = Cupom('V', 'percentual', 10, validade=HOJE - timedelta(days=1))\n"
+            "        self.assertEqual(total(Pedido(id='x', itens=[Item('a', 1, 1000)], cupom=c), hoje=HOJE), 1000)\n", encoding="utf-8")
+        self.assertNotIn("ignora o hoje recebido", assercoes.bugs_pegos(p, ["validade"])["escaparam"])
+
+    def test_bugs_suite_vermelha_nao_conta(self):
+        p = self.pasta / "projeto"
+        rodar.preparar_projeto(EVALS, CASOS["entregar-tres-regras"], p)
+        self._tres_regras(p, "    def test_falha(self):\n        self.assertEqual(total(prog(25000)), 0)\n")
+        self.assertIn("invalida", assercoes.bugs_pegos(p, ["progressivo"]))
+        pasta = self.pasta / "exec"
+        shutil.copytree(p, pasta / "projeto")
+        self.assertIsNone(rodar.contar_bugs(assercoes, CASOS["entregar-tres-regras"], pasta))
+        self.assertIn("invalida", json.loads((pasta / "bugs.json").read_text(encoding="utf-8")))
+
     def test_pedidos_de_ativacao_balanceados(self):
         pedidos = json.loads((EVALS / "ativacao.json").read_text(encoding="utf-8"))["pedidos"]
         self.assertEqual(len(pedidos), 20)

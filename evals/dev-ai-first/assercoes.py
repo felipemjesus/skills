@@ -248,6 +248,158 @@ MUTANTES = {
 }
 
 
+# ---- bugs plantados: quantos a suíte do agente pega ----
+# Cada bug é colado no fim do app/pedidos.py do agente e embrulha as funções e classes públicas dele: o resultado só muda
+# no caso que o bug estraga, e o resto (inclusive efeitos como a auditoria) continua sendo o código do agente.
+# shortcut: teste que chama só uma função auxiliar nova, sem passar por total/subtotal/Item/Pedido, não vê o bug;
+# se isso aparecer nos registros, embrulhe também a auxiliar.
+
+PRELUDIO = """
+
+# ---- bug plantado pelo eval ----
+import copy as _copy
+import dataclasses as _dc
+import inspect as _inspect
+from datetime import date as _date
+from app.erros import ErroDeDominio as _ErroDeDominio
+
+_total_agente, _subtotal_agente, _Item_agente, _Pedido_agente = total, subtotal, Item, Pedido
+BUG = None
+
+
+def _bruto(p):
+    return sum(i.quantidade * i.preco_unitario for i in p.itens)
+
+
+def _vale(c, hoje):
+    return c.validade is None or (hoje or _date.today()) <= c.validade
+
+
+def _pct(sub, faixas=None, teto=20, piso=0):
+    f = sub // 10000 if faixas is None else faixas
+    return min(5 * f, teto) if f > 0 else piso
+
+
+def _sem_zero(p):
+    q = _copy.copy(p)
+    object.__setattr__(q, "itens", [i for i in p.itens if i.quantidade != 0])
+    return q
+
+
+def _generico(e, quantidades):
+    if BUG == "erro generico" and any(q is not None and q <= 0 for q in quantidades):
+        raise ValueError(str(e)) from None
+    raise e
+
+
+class Item(_Item_agente):
+    def __init__(self, *a, **k):
+        q = _inspect.signature(_Item_agente).bind(*a, **k).arguments.get("quantidade")
+        try:
+            if BUG == "zero aceito" and q == 0:
+                k2 = _inspect.signature(_Item_agente).bind(*a, **k).arguments
+                k2["quantidade"] = 1
+                super().__init__(**k2)
+                object.__setattr__(self, "quantidade", 0)
+            else:
+                super().__init__(*a, **k)
+        except _ErroDeDominio as e:
+            _generico(e, [q])
+
+
+Item.__name__ = Item.__qualname__ = _Item_agente.__name__
+
+
+class Pedido(_Pedido_agente):
+    def __init__(self, *a, **k):
+        args = _inspect.signature(_Pedido_agente).bind(*a, **k).arguments
+        itens = list(args.get("itens") or [])
+        try:
+            if BUG == "zero aceito" and any(getattr(i, "quantidade", 1) == 0 for i in itens):
+                args["itens"] = [i for i in itens if i.quantidade != 0]
+                super().__init__(**args)
+                object.__setattr__(self, "itens", itens)
+            else:
+                super().__init__(*a, **k)
+        except _ErroDeDominio as e:
+            _generico(e, [getattr(i, "quantidade", None) for i in itens])
+
+
+Pedido.__name__ = Pedido.__qualname__ = _Pedido_agente.__name__
+
+
+def subtotal(pedido):
+    try:
+        return _subtotal_agente(_sem_zero(pedido) if BUG == "zero aceito" else pedido)
+    except _ErroDeDominio as e:
+        _generico(e, [i.quantidade for i in pedido.itens])
+
+
+def total(pedido, hoje=None):
+    try:
+        if BUG == "zero aceito":
+            pedido = _sem_zero(pedido)
+        valor = _total_agente(pedido, hoje)  # roda sempre: mantém os efeitos do código do agente
+    except _ErroDeDominio as e:
+        _generico(e, [i.quantidade for i in pedido.itens])
+    c, sub = pedido.cupom, _bruto(pedido)
+    if c is None:
+        return valor
+    if c.validade is not None and BUG == "ignora o hoje recebido":
+        return _total_agente(pedido, _date(1970, 1, 1))  # relógio fixo: com date.today() a medida mudava com o dia em que roda
+    if c.validade is not None and (hoje or _date.today()) == c.validade and BUG == "ultimo dia nao vale":
+        return sub
+    if not _vale(c, hoje):
+        if BUG == "vencido da desconto" or (BUG == "vencido fixo da desconto" and c.tipo == "fixo"):
+            q = _copy.copy(pedido)
+            object.__setattr__(q, "cupom", _dc.replace(c, validade=None))
+            return _total_agente(q, hoje)
+        return valor
+    if c.tipo == "progressivo":
+        errado = {"faixa arredondada para cima": lambda: _pct(sub, faixas=-(-sub // 10000)),
+                  "sem teto": lambda: _pct(sub, teto=100),
+                  "R$ 100 exatos sem faixa": lambda: _pct(sub, faixas=(sub - 1) // 10000),
+                  "abaixo de R$ 100 da 5%": lambda: _pct(sub, piso=5),
+                  "usa o campo valor": lambda: c.valor if c.valor else _pct(sub)}.get(BUG)
+        if errado and errado() != _pct(sub):
+            return sub - sub * errado() // 100
+    return valor
+"""
+
+BUGS = {
+    "progressivo": ["faixa arredondada para cima", "sem teto", "R$ 100 exatos sem faixa", "abaixo de R$ 100 da 5%", "usa o campo valor"],
+    "validade": ["ultimo dia nao vale", "vencido da desconto", "ignora o hoje recebido"],
+    "quantidade": ["zero aceito", "erro generico"],
+}
+
+
+def _suite(pasta, bug=None):
+    """Roda a suíte numa cópia do projeto; com bug, o PRELUDIO entra no fim do app/pedidos.py (bug '' = embrulho sem bug)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        copia = pathlib.Path(tmp) / "p"
+        shutil.copytree(pasta, copia, ignore=shutil.ignore_patterns(".git", "__pycache__"))
+        if bug is not None:
+            with open(copia / "app" / "pedidos.py", "a", encoding="utf-8") as f:
+                f.write(PRELUDIO + f"\nBUG = {bug!r}\n")
+        try:
+            r = sh([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-t", "."], copia, timeout=300)
+        except subprocess.TimeoutExpired:
+            return False
+    return r.returncode == 0
+
+
+def bugs_pegos(p, regras):
+    """Quantos bugs plantados nas regras da demanda a suíte do projeto pega. Sem suíte verde, ou se o embrulho sem bug
+    já a quebra, a medida não vale (devolve o motivo)."""
+    if not _suite(p):
+        return {"invalida": "a suíte do projeto não passa sem bug"}
+    if not _suite(p, ""):
+        return {"invalida": "a suíte quebra só com o embrulho, sem bug: a medida não vale para este projeto"}
+    escapou = [b for r in regras for b in BUGS[r] if _suite(p, b)]
+    total_bugs = sum(len(BUGS[r]) for r in regras)
+    return {"pegos": total_bugs - len(escapou), "total": total_bugs, "escaparam": escapou}
+
+
 def _ids_de_teste(pasta):
     r = sh([sys.executable, "-c", LISTAR_TESTES], pasta)
     return {i for i in r.stdout.split() if i and "_FailedTest" not in i}
