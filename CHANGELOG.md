@@ -26,6 +26,15 @@ O que mudou em cada versão, da mais nova para a mais antiga, no formato [Keep a
 
 ## dev-ai-first
 
+### [3.6.2] - 16/12/2026
+
+A skill não mudou: esta versão marca a avaliação nova ([#13](https://github.com/felipemjesus/skills/pull/13)).
+
+#### Adicionado
+- Evals com bugs plantados, rodados também no codex e no agy, com esforço fixo e custo estimado pelo models.dev (ver a seção Repositório, 15 e 16/12/2026).
+
+Avaliação: [matriz da 3.6.1 em três agentes e sete modelos](docs/avaliacoes/dev-ai-first-3.6.1-matriz.md).
+
 ### [3.6.1] - 01/12/2026
 
 #### Corrigido
@@ -117,6 +126,7 @@ Primeira versão publicada: a enviada ao Desafio Elevate, com metadados e ajuste
 - Modos preparar (pasta vazia ou código existente) e entregar (entender, planejar, teste primeiro, verificar, revisar, PR), com os atalhos `retomar`, `revisar` e `pr`.
 - Kit de documentos para agentes em `assets/kit/` e os scripts `detectar-projeto.sh`, `copiar-kit.sh`, `listar-marcadores.sh` e `verificar-links.sh`.
 
+[3.6.2]: https://github.com/felipemjesus/skills/releases/tag/v3.6.2
 [3.6.1]: https://github.com/felipemjesus/skills/releases/tag/v3.6.1
 [3.6.0]: https://github.com/felipemjesus/skills/releases/tag/v3.6.0
 [3.5.0]: https://github.com/felipemjesus/skills/releases/tag/v3.5.0
