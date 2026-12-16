@@ -102,7 +102,7 @@ class Motor(unittest.TestCase):
             with self.subTest(modo):
                 (self.config / "modo").write_text(modo, encoding="utf-8")
                 texto, bench = self.rodar()
-                self.assertEqual(bench["bracos"]["nova"], {"execucoes": 0, "invalidas": 3, "acerto": None, "custo_usd": None, "tokens": None, "segundos": None})
+                self.assertEqual(bench["bracos"]["nova"], {"execucoes": 0, "invalidas": 3, "custo_estimado": False, "acerto": None, "bugs": None, "custo_usd": None, "tokens": None, "segundos": None})
                 self.assertIn("inconclusivo", bench["veredito"])
                 self.assertIn(motivo, texto)
 
@@ -139,6 +139,78 @@ class Motor(unittest.TestCase):
         self.assertIn("exceção", rodar.veredito(r(1, 1), r(1, 1.11)))
         self.assertIn("reprova", rodar.veredito(r(1, 1), r(0.9, 0.5)))
         self.assertIn("inconclusivo", rodar.veredito(r(1, 1), r(1, 1, invalidas=1)))
+        b = lambda bugs: {**r(1, 1), "bugs": bugs}
+        self.assertIn("bugs plantados", rodar.veredito(b(0.9), b(0.8)))
+        self.assertEqual(rodar.veredito(b(0.8), b(0.9)), "aceita")
+        self.assertEqual(rodar.veredito(r(1, 1), b(0.1)), "aceita")  # referência sem a medida: não compara
+
+    def test_caso_com_bugs_conta_os_que_a_suite_pega(self):
+        texto, bench = self.rodar(casos="entregar-validade,entregar-bug")
+        self.assertIn("| Bugs pegos |", texto)
+        self.assertEqual(bench["casos"]["entregar-validade · nova"]["bugs"], 0)  # o agente falso não escreve teste
+        self.assertIsNone(bench["casos"]["entregar-bug · nova"]["bugs"])
+        r = json.loads((self.pasta / "saida" / "entregar-validade" / "nova" / "exec-1" / "bugs.json").read_text(encoding="utf-8"))
+        self.assertEqual((r["pegos"], r["total"]), (0, 3))
+
+    def test_medir_codex_e_agy(self):
+        codex = [{"type": "thread.started"}, {"type": "item.completed", "item": {"type": "command_execution", "command": "ls"}},
+                 {"type": "turn.completed", "usage": {"input_tokens": 100, "cached_input_tokens": 80, "output_tokens": 10}}]
+        m = comum.medir_codex(codex)
+        self.assertEqual((m["invalida"], m["tokens"], m["custo_usd"], m["ferramentas"][0]["nome"]), (None, 110, None, "command_execution"))
+        self.assertIn("erro do agente", comum.medir_codex([{"type": "turn.failed", "error": {"message": "quota"}}])["invalida"])
+        self.assertIn("sem resultado", comum.medir_codex([{"type": "thread.started"}])["invalida"])
+        agy = [{"event": "init", "init": {"model": "m-x", "expanded_commands": [{"name": "dev-ai-first", "type": "skill"}]}},
+               {"event": "step_update", "step_update": {"state": "DONE", "step_type": "run_command"}},
+               {"event": "result", "result": {"status": "SUCCESS", "num_turns": 3, "usage": {"input_tokens": 100, "cache_read_tokens": 380, "output_tokens": 20, "total_tokens": 120}}}]
+        m = comum.medir_agy(agy)
+        self.assertEqual((m["invalida"], m["tokens"], m["modelos"], m["skills"]), (None, 500, ["m-x"], ["dev-ai-first"]))
+        self.assertIn("erro do agente", comum.medir_agy([{"event": "result", "result": {"status": "ERROR"}}])["invalida"])
+
+    def test_custo_estimado_pelo_models_dev(self):
+        precos = {"openai": {"models": {"gpt-x": {"cost": {"input": 2, "output": 10, "cache_read": 0.1, "cache_write": 2.5}}}},
+                  "google": {"models": {"gemini-y": {"cost": {"input": 1, "output": 5, "cache_read": 0.1}}}}}
+        uso = {"entrada": 1_000_000, "cache_leitura": 2_000_000, "cache_gravacao": 0, "saida": 100_000}
+        self.assertAlmostEqual(comum.custo_estimado(precos, "codex", "gpt-x", uso), 2 + 0.2 + 1.0)
+        self.assertAlmostEqual(comum.custo_estimado(precos, "agy", "gemini-y-medium", uso), 1 + 0.2 + 0.5)  # esforço sai do nome
+        self.assertIsNone(comum.custo_estimado(precos, "codex", "fora-da-tabela", uso))
+        self.assertIsNone(comum.custo_estimado(precos, "codex", "gpt-x", None))
+
+    def test_codex_com_precos_estima_o_custo(self):
+        binario = self.pasta / "bin" / "codex"
+        binario.write_text("#!/usr/bin/env python3\nimport json\n"
+                           "print(json.dumps({'type': 'thread.started'}))\n"
+                           "print(json.dumps({'type': 'turn.completed', 'usage': {'input_tokens': 1000000, 'cached_input_tokens': 0, "
+                           "'output_tokens': 100000}}))\n", encoding="utf-8")
+        binario.chmod(0o755)
+        (self.pasta / "home-codex").mkdir()
+        precos = self.pasta / "precos.json"
+        precos.write_text(json.dumps({"openai": {"models": {"m": {"cost": {"input": 2, "output": 10}}}}}), encoding="utf-8")
+        with mock.patch.dict(os.environ, {"EVALS_HOME_CODEX": str(self.pasta / "home-codex")}):
+            texto, bench = self.rodar(agente="codex", execucoes=1, versoes="nova=.", precos=precos)
+            self.assertAlmostEqual(bench["bracos"]["nova"]["custo_usd"], 3.0)
+            self.assertIn("| ~3.000 |", texto)
+            self.assertIn("estimado pelo models.dev", texto)
+            _, sem_precos = self.rodar(agente="codex", execucoes=1, versoes="nova=.", so_conferir=True)
+            self.assertIsNone(sem_precos["bracos"]["nova"]["custo_usd"])
+
+    def test_codex_e_agy_usam_home_falsa_com_a_skill_em_agents(self):
+        for agente in ("codex", "agy"):
+            with self.subTest(agente), mock.patch.dict(os.environ, {f"EVALS_HOME_{agente.upper()}": str(self.pasta / agente)}):
+                (self.pasta / agente).mkdir()
+                self.assertEqual(comum.ambiente(agente)["HOME"], str(self.pasta / agente))
+                with comum.instalada("dev-ai-first", "/skill/em/teste", agente):
+                    self.assertEqual(os.readlink(self.pasta / agente / ".agents" / "skills" / "dev-ai-first"), "/skill/em/teste")
+                self.assertFalse(os.path.lexists(self.pasta / agente / ".agents" / "skills" / "dev-ai-first"))
+        self.assertEqual(comum.comando("codex", "$x p", "m", [])[:3], ["codex", "exec", "--json"])
+        self.assertEqual(comum.comando("codex", "$x p", "m", [])[-1], "$x p")
+
+    def test_esforco_vai_para_cada_agente(self):
+        self.assertIn(["--effort", "medium"], [c[i:i + 2] for c in [comum.comando("claude", "p", "m", [], "medium")] for i in range(len(c))])
+        self.assertIn("model_reasoning_effort=medium", comum.comando("codex", "p", "m", [], "medium"))
+        self.assertIn(["--effort", "medium"], [c[i:i + 2] for c in [comum.comando("agy", "p", "m", [], "medium")] for i in range(len(c))])
+        for agente in comum.AGENTES:
+            self.assertNotIn("--effort", comum.comando(agente, "p", "m", []))
+            self.assertFalse(any("reasoning_effort" in x for x in comum.comando(agente, "p", "m", [])))
 
     def test_ativacao_conta_a_skill_e_recusa_execucao_invalida(self):
         args = types.SimpleNamespace(skill="dev-ai-first", saida=self.pasta / "at", versoes="nova=.", repeticoes=1, modelo="m", paralelo=4)

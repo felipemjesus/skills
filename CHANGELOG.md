@@ -4,6 +4,19 @@ O que mudou em cada versão, da mais nova para a mais antiga, no formato [Keep a
 
 ## Repositório
 
+### 16/12/2026
+
+#### Adicionado
+- `--agente codex|agy` no `evals/rodar.py`: o mesmo caso roda no codex e no agy, cada um com uma home falsa e a skill em `.agents/skills`.
+- `--esforco` no `evals/rodar.py`: o mesmo nível de raciocínio nos três agentes, gravado no `benchmark.json`. A matriz da 3.6.1 rodou toda em `medium`.
+- `--precos` no `evals/rodar.py`: com o `api.json` do [models.dev](https://models.dev/), o custo do codex e do agy é estimado pelos tokens do registro. Conferido no claude: a mesma conta fica a até 3% do custo que ele informa. `--so-conferir` agora refaz a medida a partir do registro.
+- Matriz da 3.6.1 em três agentes e sete modelos, com e sem a skill ([registro](docs/avaliacoes/dev-ai-first-3.6.1-matriz.md)).
+
+### 15/12/2026
+
+#### Adicionado
+- Bugs plantados nos evals: 10 bugs nas três regras do projeto `pedidos`, rodados contra a suíte que o agente deixou. A coluna "Bugs pegos" entra nas tabelas do `rodar.py`, e pegar menos que a referência reprova ([docs/avaliacao.md](docs/avaliacao.md#bugs-plantados)).
+
 ### 01/12/2026
 
 #### Adicionado
