@@ -28,6 +28,11 @@ O que mudou em cada versão, da mais nova para a mais antiga, no formato [Keep a
 
 ## dev-ai-first
 
+### [3.7.1] - 17/12/2026
+
+#### Corrigido
+- A skill tratava "estar ignorada" como "estar no `.gitignore`" e propunha mudar o `.gitignore` do time mesmo com `.dev-ai-first/` já ignorada pelo `.git/info/exclude`. Agora confere com `git check-ignore -q .dev-ai-first/`, que cobre também o `.git/info/exclude` e o `core.excludesFile`, e, quando a pasta não está ignorada, oferece o `.gitignore` (para o time) ou o `.git/info/exclude` (só para o dev) ([#12](https://github.com/felipemjesus/skills/issues/12)).
+
 ### [3.7.0] - 16/12/2026
 
 #### Adicionado
@@ -135,6 +140,7 @@ Primeira versão publicada: a enviada ao Desafio Elevate, com metadados e ajuste
 - Modos preparar (pasta vazia ou código existente) e entregar (entender, planejar, teste primeiro, verificar, revisar, PR), com os atalhos `retomar`, `revisar` e `pr`.
 - Kit de documentos para agentes em `assets/kit/` e os scripts `detectar-projeto.sh`, `copiar-kit.sh`, `listar-marcadores.sh` e `verificar-links.sh`.
 
+[3.7.1]: https://github.com/felipemjesus/skills/releases/tag/v3.7.1
 [3.7.0]: https://github.com/felipemjesus/skills/releases/tag/v3.7.0
 [3.6.2]: https://github.com/felipemjesus/skills/releases/tag/v3.6.2
 [3.6.1]: https://github.com/felipemjesus/skills/releases/tag/v3.6.1

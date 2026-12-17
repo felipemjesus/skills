@@ -89,7 +89,7 @@ Fora disso (pequena, sem risco e verificada), faça a **autorrevisão:** releia 
 
 Guarda o estado da demanda média ou grande para que outra sessão continue lendo só arquivos.
 
-- **Onde:** `.dev-ai-first/<branch>.md` na raiz do projeto, com `/` da branch trocada por `-` (sem git: o nome da demanda). Não grave dentro de `.git/`: os agentes costumam bloquear escrita ali. Crie-o com a ferramenta de escrita, num passo só dele. A pasta não é versionada: se `.dev-ai-first/` não está ignorada, proponha ao dev a linha no `.gitignore`, em outro passo; negado, o arquivo fica e o relato diz que falta ignorá-lo. Demanda grande usa o design doc versionado em `docs/design-docs/`, e o arquivo da tarefa só aponta para ele.
+- **Onde:** `.dev-ai-first/<branch>.md` na raiz do projeto, com `/` da branch trocada por `-` (sem git: o nome da demanda). Não grave dentro de `.git/`: os agentes costumam bloquear escrita ali. Crie-o com a ferramenta de escrita, num passo só dele. A pasta não é versionada: confira com `git check-ignore -q .dev-ai-first/`, que cobre `.gitignore`, `.git/info/exclude` e `core.excludesFile` (saída 0: ignorada; mantenha a barra final, que vale antes de a pasta existir). Se não está ignorada, proponha ao dev, em outro passo, a linha no `.gitignore`, para o time todo, ou no `.git/info/exclude`, só para ele num repositório de time (por comando no shell, já que a escrita em `.git/` costuma ser bloqueada); negado, o arquivo fica e o relato diz que falta ignorá-lo. Demanda grande usa o design doc versionado em `docs/design-docs/`, e o arquivo da tarefa só aponta para ele.
 - **Formato:**
 
 ```markdown

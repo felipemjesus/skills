@@ -7,7 +7,7 @@ metadata:
   author: Felipe Martins
   github: https://github.com/felipemjesus
   repository: https://github.com/felipemjesus/skills
-  version: "3.7.0"
+  version: "3.7.1"
 ---
 
 # dev-ai-first
@@ -36,7 +36,7 @@ O caminho certo nos pontos em que agentes erraram usando esta skill. Cada corre�
 - **Registre como pergunta o que está quebrado fora do pedido** (configuração de teste, lint, CI) e siga com o pedido.
 - **Busque por nome e por conceito** antes de concluir que algo não existe ou de criar regra ou função nova.
 - **Releia do disco o arquivo que vai editar** depois de resumo de contexto ou em sessão nova.
-- **Adicione arquivo por arquivo** (`git add <arquivo>`) enquanto `.dev-ai-first/` estiver fora do `.gitignore`.
+- **Adicione arquivo por arquivo** (`git add <arquivo>`) enquanto `.dev-ai-first/` não estiver ignorada (`git check-ignore -q .dev-ai-first/`).
 - **Não termine o turno com promessa** ("vou rodar…", "aguardando…"): termine o passo ou diga o que falta e por quê.
 - **Compare com a maioria do código do mesmo tipo**, não só com o arquivo vizinho mais recente: o vizinho pode ser a exceção.
 - **Banco, só leitura sem autorização** (DDL e escrita são "Perguntar antes"); operação em massa (conversão, renomeação, restauração) só com cópia de segurança e conferência arquivo por arquivo.

@@ -75,7 +75,7 @@ A ordem evita copiar o que vai ser apagado e ler o projeto duas vezes.
 7. **Monte o mapa de verificação** (`docs/VERIFICACAO.md`): como subir o sistema, com que dados, e como chegar e o que observar nas funcionalidades principais que a leitura mostrou (de 5 a 10, não todas). Confirme rodando o que der; o que não rodou fica marcado "não verificado".
 8. **Verifique** ([Verificar o que foi gerado](#verificar-o-que-foi-gerado)).
 9. **Por último,** se o dev usa Claude Code: `bash <pasta da skill>/scripts/copiar-kit.sh <projeto> <mesmas flags> --arquivos CLAUDE.md --modulos claude`. Se o projeto usa outro agente (`.github/copilot-instructions.md`, `.cursor/rules`), o arquivo dele vira um **link** para o `AGENTS.md`, nunca uma cópia.
-10. **Proponha** incluir `.dev-ai-first/` no `.gitignore` (é onde o modo Entregar guarda o estado). É decisão do dev.
+10. **Proponha** incluir `.dev-ai-first/` no `.gitignore` (é onde o modo Entregar guarda o estado), se `git check-ignore -q .dev-ai-first/` diz que ainda não está ignorada. Se só este dev usa a skill num repositório de time, a alternativa é o `.git/info/exclude`. É decisão do dev.
 11. **Faça o diagnóstico e o relatório,** e grave os dois em `.dev-ai-first/preparar.md`, para outra sessão retomar.
 
 **Dev indisponível** (ele pediu para seguir sem perguntas, ou a sessão é automática): siga a recomendação de cada pergunta, registre cada suposição no relatório, em "Decisões tomadas sem o dev", e deixe os marcadores USUARIO como estão. Uma suposição nunca vira regra de negócio.

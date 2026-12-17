@@ -55,7 +55,7 @@ Documentos longos (ARCHITECTURE, CODEBASE_MAP, CODING_GUIDELINES, TESTING...) s�
    ```
 
    Corrija toda citação errada. Com `--mostrar`, confira se a linha citada diz o que você afirma. `listar-marcadores` só reprova com marcador AGENTE; USUARIO e VERIFICAR que sobram são as decisões pendentes do relatório. Confira os tamanhos com `wc -c` contra a tabela do topo.
-10. **Proponha** `.dev-ai-first/` no `.gitignore` (é o estado do modo entregar).
+10. **Proponha** `.dev-ai-first/` no `.gitignore` (é o estado do modo entregar), se `git check-ignore -q .dev-ai-first/` diz que ainda não está ignorada. Se só este dev usa a skill num repositório de time, a alternativa é o `.git/info/exclude`.
 11. **Relatório na conversa:**
     - o que foi gerado;
     - as 3 primeiras demandas do `IA_FIRST.md`;
