@@ -43,7 +43,7 @@ if "cupom" in sys.argv[2] or "Bug" in sys.argv[2]:
     print(json.dumps({"type": "assistant", "message": {"content": [
         {"type": "tool_use", "id": "t1", "name": "Skill", "input": {"skill": "dev-ai-first"}}]}}))
 if modo != "sem-resultado":
-    print(json.dumps({"type": "result", "subtype": "error_max_turns" if modo == "turnos" else "success", "is_error": modo in ("erro", "turnos"), "result": "Please run /login", "num_turns": 2,
+    print(json.dumps({"type": "result", "subtype": "error_max_turns" if modo == "turnos" else "success", "is_error": modo in ("erro", "turnos", "cota"), "result": "Your workspace is out of credits" if modo == "cota" else "Please run /login", "num_turns": 2,
                       "total_cost_usd": 0.5, "modelUsage": {"modelo-x": {"inputTokens": 10, "outputTokens": 5}}}))
 '''
 
@@ -88,6 +88,21 @@ class Motor(unittest.TestCase):
         self.assertEqual(bench["veredito"], "aceita")
         self.assertIn("| base | 3 | 0 |", texto)
         self.assertTrue(bench["versoes"]["base"]["versao"])
+
+    def test_cota_esgotada_para_e_retomar_refaz_so_o_que_falta(self):
+        (self.config / "modo").write_text("cota", encoding="utf-8")
+        texto, bench = self.rodar(paralelo=1)
+        self.assertEqual(len(self.chamadas()), 1)  # a primeira bateu na cota; as outras cinco nem chamaram o agente
+        self.assertIn("não rodaram (5)", texto)
+        self.assertIn("--retomar", texto)
+        self.assertTrue(bench["veredito"].startswith("inconclusivo"))
+        (self.config / "modo").unlink()
+        _, bench = self.rodar(paralelo=1, retomar=True)
+        self.assertEqual(len(self.chamadas()), 7)  # refez a inválida e as cinco que faltavam
+        self.assertEqual((bench["bracos"]["base"]["execucoes"], bench["bracos"]["nova"]["execucoes"]), (3, 3))
+        _, bench = self.rodar(paralelo=1, retomar=True)
+        self.assertEqual(len(self.chamadas()), 7)  # tudo válido: nada roda de novo
+        self.assertEqual(bench["veredito"], "aceita")
 
     def test_braco_sem_nao_tem_skill_nem_comando(self):
         _, bench = self.rodar(versoes="nova=.", sem=True)
@@ -150,7 +165,8 @@ class Motor(unittest.TestCase):
         self.assertEqual(bench["casos"]["entregar-validade · nova"]["bugs"], 0)  # o agente falso não escreve teste
         self.assertIsNone(bench["casos"]["entregar-bug · nova"]["bugs"])
         r = json.loads((self.pasta / "saida" / "entregar-validade" / "nova" / "exec-1" / "bugs.json").read_text(encoding="utf-8"))
-        self.assertEqual((r["pegos"], r["total"]), (0, 3))
+        self.assertEqual((r["pegos"], r["total"]), (0, len(r["escaparam"])))  # nenhum pego: todos os bugs da validade escaparam
+        self.assertGreater(r["total"], 0)
 
     def test_medir_codex_e_agy(self):
         codex = [{"type": "thread.started"}, {"type": "item.completed", "item": {"type": "command_execution", "command": "ls"}},

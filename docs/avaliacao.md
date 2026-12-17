@@ -71,7 +71,7 @@ python3 -I evals/rodar.py --skill dev-ai-first --saida ../evals-saida/dev-ai-fir
 python3 -I evals/ativacao.py --skill dev-ai-first --saida ../evals-saida/ativacao-3.6.0 --versoes base=v3.5.0,nova=.
 ```
 
-`--sem` inclui o braço sem a skill. `--agente codex` ou `--agente agy` roda o mesmo caso nesses agentes, cada um com a sua home isolada (login na primeira vez: `HOME=~/.codex-ensaios codex login`, `HOME=~/.agy-ensaios agy login`). `--esforco medium` fixa o mesmo nível de raciocínio nos três agentes; sem ele, vale o padrão de cada um, que muda por modelo. Os dois não informam custo em dólar: com `--precos <api.json>` (baixado de `https://models.dev/api.json`, com a data anotada no registro), o custo é estimado pelos tokens do registro e aparece com `~`. A estimativa só compara versões no mesmo agente e modelo; entre agentes, é ordem de grandeza. A saída fica fora do repositório. Gasta tokens da conta: estime antes com uma fumaça (`--casos <um> --execucoes 1`) e diga o custo ao dono.
+`--sem` inclui o braço sem a skill. `--agente codex` ou `--agente agy` roda o mesmo caso nesses agentes, cada um com a sua home isolada (login na primeira vez: `HOME=~/.codex-ensaios codex login`, `HOME=~/.agy-ensaios agy login`). Quando o agente responde que a cota ou os créditos acabaram, o `rodar.py` não chama as execuções seguintes e dá o veredito como inconclusivo; depois de recarregar, `--retomar` refaz só as inválidas e as que faltaram. `--esforco medium` fixa o mesmo nível de raciocínio nos três agentes; sem ele, vale o padrão de cada um, que muda por modelo. Os dois não informam custo em dólar: com `--precos <api.json>` (baixado de `https://models.dev/api.json`, com a data anotada no registro), o custo é estimado pelos tokens do registro e aparece com `~`. A estimativa só compara versões no mesmo agente e modelo; entre agentes, é ordem de grandeza. A saída fica fora do repositório. Gasta tokens da conta: estime antes com uma fumaça (`--casos <um> --execucoes 1`) e diga o custo ao dono.
 
 ## Bugs plantados
 
@@ -80,6 +80,7 @@ Mede se os testes que o agente deixou pegam bug, não só se o código ficou cer
 - Os bugs ficam em `bugs_pegos` do `assercoes.py` da skill. Cada um embrulha as funções públicas do código do agente e só muda o resultado no caso que ele estraga: o resto continua sendo o código do agente.
 - A medida não vale (e não entra na média) quando a suíte já está vermelha sem bug, ou quando o embrulho sem bug já a quebra.
 - Todo bug novo precisa de um teste em `tests/evals/` que o pegue numa solução de referência e de um que o deixe escapar com testes fracos.
+- Metade dos bugs a demanda dá com números (as faixas, o teto, o último dia); a outra metade, não (arredondamento, vários itens, o cupom fixo, a quantidade negativa, duas regras juntas). Os primeiros todo modelo que testa a demanda pega; os outros separam quem testa além do exemplo.
 
 A ideia é do benchmark da tlc-spec-driven 5 da TLC, que conta quantos de 10 bugs plantados os testes da feature pegam.
 

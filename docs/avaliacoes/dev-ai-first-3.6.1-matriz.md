@@ -40,10 +40,30 @@
 - **Sonnet sem a skill deixa escapar "usa o campo valor" (6 vezes em 9 execuções com cupom progressivo; 7 na rodada no padrão).** A demanda diz "o campo `valor` não é usado nesse tipo", e sem a skill nenhum teste confere isso. Com a skill, cada frase vira critério, e o teste aparece.
 - **Luna: a skill sobe os bugs pegos de 51% para 75%, mas faz o agente parar.** Em 2 das 15 execuções com a skill, o Luna planejou e terminou sem implementar, apesar de a demanda dizer que o dev não está disponível (e, no caso das três regras, que o plano já estava aprovado). Numa terceira, implementou sem rodar a verificação depois da mudança e deixou testes ocos. Sem a skill, o Luna implementa, mas muitas vezes não escreve teste.
 - **A skill custa de 1,9 a 4,4 vezes mais tokens e de 1,7 a 2,9 vezes mais dinheiro** em todos os agentes, e de 1,4 a 2,9 vezes mais tempo. Pelo preço, o Luna com a skill (US$ 0,005 por execução) custa 37 vezes menos que o Sonnet com a skill e pega menos bugs; o Terra pega todos por US$ 0,034.
-- **codex terra e sol, no caso da quantidade, validam também em `app/repositorio.py`**, com e sem a skill, e reprovam na asserção de escopo. O teste oculto do caso chama `salvar`, então a asserção pode estar estrita demais: a conferir.
+- **codex terra e sol, no caso da quantidade, validam também em `app/repositorio.py`**, com e sem a skill, e reprovam na asserção de escopo. Conferido: a asserção está certa. O caso pede a recusa num ponto só, de preferência na construção do item, e esses agentes validam no cálculo e de novo no `salvar`.
+
+## Com os 15 bugs
+
+Os 10 bugs da primeira contagem a demanda dá com números, e quase todo modelo os pegou. Entraram 5 que ela não dá: desconto arredondado para cima, faixa contada por item em vez do subtotal, cupom fixo vencido com desconto, quantidade negativa aceita e cupom progressivo vencido com desconto (as duas regras juntas). A recontagem usou as suítes que os agentes já tinham deixado nas mesmas execuções da tabela acima (`--so-conferir`), sem chamar o agente de novo.
+
+| Modelo | Bugs pegos com a skill | Sem a skill |
+|---|---|---|
+| Haiku 5.5 | 93% | 93% |
+| Sonnet 5.5 | **91%** | **79%** |
+| Opus 5.5 | 93% | 94% |
+| gpt-6-luna | **64%** | **43%** |
+| gpt-6.1-terra | 92% | 93% |
+| gpt-6.2-sol | 97% | 95% |
+| gemini-4-hydrogen-medium | 86% | 90% |
+| gemini-4-neon-medium | 93% | 93% |
+
+- **Agora a medida separa os modelos:** de 64% a 97% com a skill, onde antes quase todos davam 100%.
+- **"Faixa por item" escapa em quase tudo:** em 9 de 9 execuções com cupom progressivo na maioria dos modelos, com ou sem a skill. Só o Sol testa pedido com mais de um item (escapou em 4 de 9 com a skill, 6 de 9 sem). Nenhum agente testa o subtotal de vários itens se a demanda não der o exemplo.
+- **A skill ajuda quem testa mal e não muda quem testa bem:** sobe o Sonnet de 79% para 91% e o Luna de 43% para 64%; nos outros, a diferença fica dentro do ruído (o Hydrogen com a skill deixou escapar mais o arredondamento).
+- **O que escapa com a skill é o que ela não pede:** um exemplo além do da demanda (vários itens, valor quebrado, o outro tipo de cupom, duas regras juntas). É o que a quebra do plano e o revisor com sonda da TLC atacam.
 
 ## O que isso pede
-1. **Bugs mais difíceis** (interação entre regras, arredondamento, bordas que a demanda não diz com números), para a medida separar também os modelos fortes.
+1. **Na skill, cada critério pedir um caso além do exemplo da demanda** (vários itens, valor quebrado, a outra variante, regras juntas). É onde todos os modelos falham. Os bugs mais difíceis, pedidos na primeira contagem, entraram na seção "Com os 15 bugs".
 2. **Na skill, "pare e espere" não vale quando o dev disse que não está disponível ou já aprovou o plano.** É o que fez o Luna parar.
 
 ## O que não foi medido

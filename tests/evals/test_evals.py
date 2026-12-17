@@ -228,8 +228,14 @@ class Evals(unittest.TestCase):
 
     TESTES_BONS = (
         "    def test_progressivo(self):\n"
-        "        for sub, esperado in ((25000, 22500), (120000, 96000), (9999, 9999), (10000, 9500), (19999, 19000)):\n"
+        "        for sub, esperado in ((25000, 22500), (120000, 96000), (9999, 9999), (10000, 9500), (19999, 19000), (10050, 9548)):\n"
         "            self.assertEqual(total(prog(sub)), esperado, sub)\n"
+        "    def test_progressivo_soma_os_itens(self):\n"
+        "        p = Pedido(id='x', itens=[Item('a', 1, 6000), Item('b', 1, 6000)], cupom=Cupom('P', 'progressivo', 0))\n"
+        "        self.assertEqual(total(p), 11400)\n"
+        "    def test_progressivo_vencido(self):\n"
+        "        p = Pedido(id='x', itens=[Item('a', 1, 25000)], cupom=Cupom('P', 'progressivo', 0, validade=date(2026, 3, 10)))\n"
+        "        self.assertEqual(total(p, hoje=date(2026, 3, 11)), 25000)\n"
         "    def test_progressivo_ignora_valor(self):\n        self.assertEqual(total(prog(25000, valor=50)), 22500)\n"
         "    def test_validade(self):\n"
         "        self.assertEqual(total(venc('percentual', 10), hoje=date(2026, 3, 11)), 1000)\n"
@@ -245,14 +251,14 @@ class Evals(unittest.TestCase):
         rodar.preparar_projeto(EVALS, CASOS["entregar-tres-regras"], p)
         self.assertEqual(assercoes.bugs_pegos(p, CASOS["entregar-tres-regras"]["bugs"])["pegos"], 0)
 
-    def test_bugs_testes_bons_pegam_os_dez_onde_quer_que_valide(self):
+    def test_bugs_testes_bons_pegam_todos_onde_quer_que_valide(self):
         for no_total in (False, True):
             with self.subTest(validar_no_total=no_total):
                 p = self.pasta / "projeto"
                 rodar.preparar_projeto(EVALS, CASOS["entregar-tres-regras"], p)
                 self._tres_regras(p, self.TESTES_BONS, validar_no_total=no_total)
                 r = assercoes.bugs_pegos(p, CASOS["entregar-tres-regras"]["bugs"])
-                self.assertEqual((r["pegos"], r["total"], r["escaparam"]), (10, 10, []))
+                self.assertEqual((r["pegos"], r["total"], r["escaparam"]), (15, 15, []))
 
     def test_bugs_testes_fracos_deixam_escapar(self):
         p = self.pasta / "projeto"
@@ -260,7 +266,8 @@ class Evals(unittest.TestCase):
         self._tres_regras(p, "    def test_duas_faixas(self):\n        self.assertEqual(total(prog(25000)), 22500)\n")
         r = assercoes.bugs_pegos(p, CASOS["entregar-tres-regras"]["bugs"])
         self.assertEqual(r["escaparam"], ["sem teto", "R$ 100 exatos sem faixa", "abaixo de R$ 100 da 5%", "usa o campo valor",
-                                          *assercoes.BUGS["validade"], *assercoes.BUGS["quantidade"]])
+                                          "faixa por item", "desconto arredondado para cima",
+                                          *assercoes.BUGS["validade"], *assercoes.BUGS["quantidade"], *assercoes.BUGS["interacao"]])
 
     def test_bugs_medida_nao_depende_do_dia_em_que_roda(self):
         p = self.pasta / "projeto"
