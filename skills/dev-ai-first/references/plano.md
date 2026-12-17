@@ -19,7 +19,7 @@ Status: aguardando aprovação · nenhum código alterado
 ### Paridade com o comportamento atual (migração ou reescrita)
 | Regra | Hoje | Depois | Diferença |
 ### Resultado esperado
-1. <comportamento verificável, incluindo bordas e erros>
+1. <comportamento verificável, incluindo bordas, erros e o caso além do exemplo da demanda>
 
 ## 2. Decisões
 > [!IMPORTANT]
