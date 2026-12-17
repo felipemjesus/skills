@@ -40,7 +40,7 @@
 - **Sonnet sem a skill deixa escapar "usa o campo valor" (6 vezes em 9 execuções com cupom progressivo; 7 na rodada no padrão).** A demanda diz "o campo `valor` não é usado nesse tipo", e sem a skill nenhum teste confere isso. Com a skill, cada frase vira critério, e o teste aparece.
 - **Luna: a skill sobe os bugs pegos de 51% para 75%, mas faz o agente parar.** Em 2 das 15 execuções com a skill, o Luna planejou e terminou sem implementar, apesar de a demanda dizer que o dev não está disponível (e, no caso das três regras, que o plano já estava aprovado). Numa terceira, implementou sem rodar a verificação depois da mudança e deixou testes ocos. Sem a skill, o Luna implementa, mas muitas vezes não escreve teste.
 - **A skill custa de 1,9 a 4,4 vezes mais tokens e de 1,7 a 2,9 vezes mais dinheiro** em todos os agentes, e de 1,4 a 2,9 vezes mais tempo. Pelo preço, o Luna com a skill (US$ 0,005 por execução) custa 37 vezes menos que o Sonnet com a skill e pega menos bugs; o Terra pega todos por US$ 0,034.
-- **codex terra e sol, no caso da quantidade, validam também em `app/repositorio.py`**, com e sem a skill, e reprovam na asserção de escopo. O teste oculto do caso chama `salvar`, então a asserção pode estar estrita demais: a conferir.
+- **codex terra e sol, no caso da quantidade, validam também em `app/repositorio.py`**, com e sem a skill, e reprovam na asserção de escopo. Conferido: a asserção está certa. O caso pede a recusa num ponto só, de preferência na construção do item, e esses agentes validam no cálculo e de novo no `salvar`.
 
 ## Com os 15 bugs
 

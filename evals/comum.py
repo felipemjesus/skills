@@ -167,6 +167,10 @@ def chamar(prompt: str, cwd: pathlib.Path, modelo: str, opcoes: list, registro: 
     return {"segundos": segundos, **ler_registro(saida, agente)}
 
 
+# erro de cota ou crédito do agente: a execução não diz nada sobre a skill, e as próximas falhariam igual
+COTA = re.compile(r"out of credits|quota|usage limit|rate limit|limit reached|reached its time limit|insufficient credit", re.IGNORECASE)
+
+
 def ler_registro(texto: str, agente: str) -> dict:
     """A medida que o registro do agente sustenta (tudo menos o tempo); --so-conferir a refaz a partir do registro."""
     eventos = []

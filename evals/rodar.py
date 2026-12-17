@@ -15,6 +15,8 @@ Uso: python3 -I evals/rodar.py --skill <nome> --saida <pasta> [--versoes base=or
 As versões se alternam a cada execução (base, nova, nova, base...), num ambiente isolado (evals/comum.py).
 Cada execução fica em <saida>/<caso>/<braço>/exec-<k>/: projeto/, registro.jsonl, medida.json e grading.json.
 Grava <saida>/benchmark.json e imprime as tabelas do registro da versão (docs/avaliacoes/MODELO.md).
+--retomar: não roda de novo a execução que já tem medida válida (refaz só as inválidas e as que faltam). Quando o agente
+           responde que a cota ou os créditos acabaram, as execuções seguintes param; recarregue e rode de novo com --retomar.
 --so-conferir refaz as asserções, a medida (a partir do registro) e as tabelas, sem chamar o agente.
 Caso com "bugs" (regras da demanda): os bugs plantados nessas regras pela função bugs_pegos de assercoes.py rodam contra
 a suíte que o agente deixou; a coluna Bugs pegos é a fração que ela pegou (bugs.json em cada execução).
@@ -31,6 +33,7 @@ import shutil
 import statistics
 import subprocess
 import sys
+import threading
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))  # python3 -I não inclui a pasta do script
 import comum  # noqa: E402
@@ -142,6 +145,7 @@ def main():
     ap.add_argument("--esforco", choices=comum.ESFORCOS)
     ap.add_argument("--paralelo", type=int, default=4)
     ap.add_argument("--so-conferir", action="store_true")
+    ap.add_argument("--retomar", action="store_true")
     ap.add_argument("--precos", type=pathlib.Path)
     args = ap.parse_args()
     try:
@@ -179,9 +183,16 @@ def executar(args):
     else:
         saida.mkdir(parents=True, exist_ok=True)
         info = comum.preparar_versoes(args.skill, versoes, saida)
+        cota = threading.Event()
 
         def rodar_um(caso, braco, k):
             pasta = destino(caso, braco, k)
+            if getattr(args, "retomar", False) and (pasta / "medida.json").exists() \
+                    and not json.loads((pasta / "medida.json").read_text(encoding="utf-8"))["invalida"]:
+                return
+            if cota.is_set():
+                shutil.rmtree(pasta, ignore_errors=True)  # sem medida: conta como "não rodou", e o --retomar a refaz
+                return
             preparar_projeto(pasta_evals, caso, pasta / "projeto")
             opcoes = list(OPCOES[agente])
             prompt = caso["prompt"]
@@ -192,6 +203,8 @@ def executar(args):
                                   esforco=getattr(args, "esforco", None))
             (pasta / "medida.json").write_text(json.dumps(medida, indent=2, ensure_ascii=False), encoding="utf-8")
             print(f"rodou: {caso['id']} / {braco} / {k}" + (f" INVÁLIDA: {medida['invalida']}" if medida["invalida"] else ""), file=sys.stderr)
+            if medida["invalida"] and comum.COTA.search(medida["invalida"]):
+                cota.set()
 
         with comum.reservar_config(agente):
             for k in range(1, args.execucoes + 1):
@@ -201,7 +214,7 @@ def executar(args):
                         for f in [ex.submit(rodar_um, c, braco, k) for c in casos]:
                             f.result()
 
-    linhas = []
+    linhas, faltam = [], []
     for caso in casos:
         for braco in bracos:
             for k in range(1, args.execucoes + 1):
@@ -215,10 +228,14 @@ def executar(args):
                         medida["custo_estimado"] = medida["custo_usd"] is not None
                     linhas.append({**medida, "caso": caso["id"], "braco": braco, "acerto": conferir(assercoes, caso, pasta),
                                    "bugs": None if medida["invalida"] else contar_bugs(assercoes, caso, pasta)})
+                else:
+                    faltam.append(f"{caso['id']} / {braco} / {k}")
     por_braco = {b: resumir([l for l in linhas if l["braco"] == b]) for b in bracos}
     por_caso = {f"{c['id']} · {b}": resumir([l for l in linhas if l["caso"] == c["id"] and l["braco"] == b]) for c in casos for b in bracos}
     nomes = list(versoes)
     decisao = veredito(por_braco[nomes[0]], por_braco[nomes[-1]]) if len(nomes) > 1 else "sem referência: compare com o braço sem a skill"
+    if faltam:
+        decisao = "inconclusivo: há execução que não rodou; rode de novo com --retomar"
     if args.execucoes < EXECUCOES_MINIMAS:
         decisao = f"inconclusivo: menos de {EXECUCOES_MINIMAS} execuções por caso (serve só de fumaça)"
     bench = {"skill": args.skill, "data": datetime.date.today().isoformat(), "versoes": info, "agente_cli": agente, "modelo": args.modelo,
@@ -235,6 +252,10 @@ def executar(args):
             print(f"- inválida: {l['caso']} / {l['braco']}: {l['invalida']}")
         elif l["caso"] in com_bugs and l["bugs"] is None:
             print(f"- bugs não contados: {l['caso']} / {l['braco']} (motivo em bugs.json)")
+    if faltam:
+        print(f"- não rodaram ({len(faltam)}): {', '.join(faltam)}")
+    if any(l["invalida"] and comum.COTA.search(l["invalida"]) for l in linhas) or faltam:
+        print("A cota ou os créditos do agente acabaram: recarregue e rode de novo com --retomar.")
     print(f"Veredito: {decisao}")
 
 
