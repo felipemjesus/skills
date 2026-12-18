@@ -28,6 +28,14 @@ O que mudou em cada versão, da mais nova para a mais antiga, no formato [Keep a
 
 ## dev-ai-first
 
+### [3.8.0] - 17/12/2026
+
+#### Adicionado
+- `plano.md` e `entregar.md`, planejar: **quebra do plano**. Quando o plano tem porta de mão única ou escreve em sistema de terceiro (migração, backfill, contrato consumido por outro sistema, dependência nova, envio externo, deleção de dado), antes de ele ir ao dev, um subagente sem o histórico da conversa recebe só a demanda e o plano e procura cenários com valores em que o código planejado erraria ou os testes planejados deixariam passar um erro. Uma rodada; o que se confirma muda o plano, o que é regra de negócio vira decisão. O plano registra a linha `Quebra do plano:`.
+- `scripts/conferir-testes.sh`: compara a mudança com a branch principal e reprova teste apagado, teste pulado ou isolado, supressão de lint ou de tipos sem issue e asserção a menos, salvo `Teste removido:` ou `Teste reduzido:` na mensagem do commit. O `entregar.md` o roda no passo 5 e antes de cada commit sugerido.
+
+Avaliação: [registro da 3.8.0](docs/avaliacoes/dev-ai-first-3.8.0.md). No A/B com a 3.7.0 em seis modelos, os bugs pegos e o custo não mudam nos casos de avaliação, que não têm porta de mão única nem teste afrouxado. Com a quebra em toda demanda média, ela achou erro real no plano, mas custou de 12% a 67% a mais. Aceita com exceção: acerto do Opus 1 ponto abaixo e custo 12% acima, por uma execução.
+
 ### [3.7.0] - 16/12/2026
 
 #### Adicionado
@@ -135,6 +143,7 @@ Primeira versão publicada: a enviada ao Desafio Elevate, com metadados e ajuste
 - Modos preparar (pasta vazia ou código existente) e entregar (entender, planejar, teste primeiro, verificar, revisar, PR), com os atalhos `retomar`, `revisar` e `pr`.
 - Kit de documentos para agentes em `assets/kit/` e os scripts `detectar-projeto.sh`, `copiar-kit.sh`, `listar-marcadores.sh` e `verificar-links.sh`.
 
+[3.8.0]: https://github.com/felipemjesus/skills/releases/tag/v3.8.0
 [3.7.0]: https://github.com/felipemjesus/skills/releases/tag/v3.7.0
 [3.6.2]: https://github.com/felipemjesus/skills/releases/tag/v3.6.2
 [3.6.1]: https://github.com/felipemjesus/skills/releases/tag/v3.6.1

@@ -23,7 +23,7 @@ Já existe um kit de documentos para isso (`AGENTS.md`, `ARCHITECTURE.md`, `CODE
 | **Preparar** · já governado | o projeto tem instruções próprias para agentes | não toca nelas; acrescenta só o que falta e propõe o resto |
 | **Preparar** · pasta vazia | projeto novo | entrevista em 2 rodadas (projeto e domínio → stack, perfil e estrutura), com recomendação em cada pergunta; o kit completo propõe a estrutura (fatias verticais, ADRs) |
 | **Preparar** · documento longo | sob pedido | `ARCHITECTURE.md`, `CODEBASE_MAP.md`, `CODING_GUIDELINES.md`... copiados só se pedidos, filtrados por estrutura, perfil e módulos |
-| **Entregar** | toda demanda | proporcional ao tamanho: linha de base da verificação → critérios da demanda → exemplo de referência → teste primeiro observado (falha, depois passa) → implementar → verificar rodando → revisão independente por subagente **quando há risco** (demanda média/grande, perguntar antes, segurança, verificação que não rodou) → descrição do PR |
+| **Entregar** | toda demanda | proporcional ao tamanho: linha de base da verificação → critérios da demanda → exemplo de referência → plano com porta de mão única quebrado por subagente antes de ir ao dev → teste primeiro observado (falha, depois passa) → implementar → verificar rodando, com script que reprova teste enfraquecido → revisão independente por subagente **quando há risco** (demanda média/grande, perguntar antes, segurança, verificação que não rodou) → descrição do PR |
 | `retomar` | sessão nova ou contexto resumido | continua a demanda pelo arquivo de estado, conferindo com `git log`/`git diff` |
 | `revisar` | qualquer diff | revisão por subagente sem o histórico da conversa: "decidido × feito" e achados com `arquivo:linha` |
 | `pr` | antes de abrir o PR | descrição a partir do diff: o quê, por quê, como foi verificado (com o teste falhando antes), o que não foi verificado, autorizações |
@@ -81,6 +81,7 @@ skills/dev-ai-first/
 ├── scripts/
 │   ├── detectar-projeto.sh     # situação, perfil, módulos, ambiente, forja, codificação, segredos (sem o valor)
 │   ├── copiar-kit.sh           # --minimo, ou estrutura/perfil/módulos/arquivos; nunca sobrescreve; manifesto
+│   ├── conferir-testes.sh      # teste apagado, pulado, lint suprimido sem issue ou asserção a menos reprova
 │   ├── listar-marcadores.sh    # AGENTE / USUARIO / VERIFICAR; só AGENTE reprova
 │   ├── verificar-links.sh      # links, âncoras e linhas; --alterados para só o que mudou, --arquivo para um só
 │   └── verificar-citacoes.sh   # arquivo:linha e caminhos citados existem; --mostrar (segredos mascarados)

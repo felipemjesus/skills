@@ -41,9 +41,10 @@ As regras do projeto estão no `AGENTS.md` dele e nos documentos que ele aponta.
 2. **Responda o checklist de design** do projeto (`docs/CHECKLIST_DESIGN.md`, se existir; senão, confira o plano contra `docs/PRINCIPIOS.md`), no arquivo da tarefa:
    - **fato** (quem chama, onde está o teste, qual transição existe): você responde, com `arquivo:linha`;
    - **decisão** (regra de negócio com mais de uma resposta defensável, contrato, dependência nova, item de "Perguntar antes"): vira pergunta.
-3. **Pergunte em rodadas** (como no `CODING_GUIDELINES.md` §8 do projeto): numeradas, só as que não dependem de outra ainda aberta, cada uma com um cenário de borda concreto e redigida para que "sim" aceite a recomendação. Mostre o plano junto; na demanda média, as perguntas são a seção Decisões do [plano](plano.md).
-4. **Pare e espere** quando houver pergunta ou plano para aprovar. Siga com o que não depende dele (ler, preparar o teste) e termine a resposta com "aguardando decisão", listando o que ficou parado. Urgência não transforma decisão em suposição, e pergunta do dev não é aprovação.
-5. Cada resposta do dev vai para o arquivo da tarefa no turno em que chega, com as palavras dele (e, se houver plano, para `## Decisões confirmadas` nele).
+3. **Quebre o plano** quando ele tem porta de mão única ou escreve em sistema de terceiro (migração, backfill, contrato consumido por outro sistema, dependência nova, envio externo, deleção de dado): uma rodada num subagente sem o histórico da conversa, antes de mostrar o plano, mesmo que ele já esteja aprovado de antemão. Siga [plano.md §Quebrar o plano](plano.md#quebrar-o-plano).
+4. **Pergunte em rodadas** (como no `CODING_GUIDELINES.md` §8 do projeto): numeradas, só as que não dependem de outra ainda aberta, cada uma com um cenário de borda concreto e redigida para que "sim" aceite a recomendação. Mostre o plano junto; na demanda média, as perguntas são a seção Decisões do [plano](plano.md).
+5. **Pare e espere** quando houver pergunta ou plano para aprovar. Siga com o que não depende dele (ler, preparar o teste) e termine a resposta com "aguardando decisão", listando o que ficou parado. Urgência não transforma decisão em suposição, e pergunta do dev não é aprovação.
+6. Cada resposta do dev vai para o arquivo da tarefa no turno em que chega, com as palavras dele (e, se houver plano, para `## Decisões confirmadas` nele).
 
 Plano aprovado depois de uma conversa longa: proponha seguir numa sessão nova com [`retomar`](#retomar); o arquivo da tarefa leva o estado.
 
@@ -59,7 +60,7 @@ Demanda pequena e sem decisão: mostre o checklist e o plano em poucas linhas e 
 
 ## 4. Implementar
 - O mínimo para o teste passar, imitando o exemplo de referência; depois refatore com os testes verdes.
-- Um passo do plano por vez. Ao concluir um passo, marque-o no arquivo da tarefa com o comando que o verificou. Sugira um commit por passo verificado (Conventional Commits, escopo = módulo, só a linha de assunto, sem corpo, salvo outra convenção no `CONTRIBUTING.md` do projeto).
+- Um passo do plano por vez. Ao concluir um passo, marque-o no arquivo da tarefa com o comando que o verificou. Sugira um commit por passo verificado, com o `conferir-testes.sh` do [passo 5](#5-verificar) passando (Conventional Commits, escopo = módulo, só a linha de assunto, sem corpo, salvo outra convenção no `CONTRIBUTING.md` do projeto).
 - Ação de "Perguntar antes" que surgir no meio: pare, pergunte, siga com o resto.
 - **Disjuntor:** duas correções seguidas falharam na mesma verificação, ou apareceu um sinal do "Replanejar se:" do plano? Não tente a terceira nem improvise além do plano. Escreva numa frase a premissa que as tentativas compartilham (ex.: "o valor chega já validado"), confira-a no código ou com um teste e replaneje a partir do que achar: no arquivo da tarefa, o que foi feito, o que foi verificado, o que falhou (com o erro), as opções com uma recomendada e só os passos restantes. Premissa que é regra de negócio, ou mudança no plano aprovado, vira pergunta ao dev.
 - **Mudou de contrato** (nome, enum, código, rota, formato)? Procure os valores antigos no repositório inteiro antes de dar o passo por feito, e corrija os chamadores irmãos que usam o mesmo conceito.
@@ -67,6 +68,7 @@ Demanda pequena e sem decisão: mostre o checklist e o plano em poucas linhas e 
 ## 5. Verificar
 Do mais rápido ao completo: o teste do arquivo → o teste de integração da fatia → o comando de verificação completa do projeto (`CMD_CHECK` no `AGENTS.md`) → **rodar o sistema como o usuário usa**, pela linha da funcionalidade em `docs/VERIFICACAO.md` (sem a linha, crie-a), quando a mudança é visível ao usuário.
 - Falhou? Corrija o código, nunca a verificação: não pule teste, não afrouxe asserção, lint, tipos ou baseline. Não mude código de produção para o teste passar.
+- **Testes não enfraquecidos:** rode `bash <pasta da skill>/scripts/conferir-testes.sh <projeto> --base <branch principal>`. Ele reprova teste apagado, teste pulado ou isolado, supressão de lint ou de tipos sem issue e asserção a menos. Se reprovar, desfaça o enfraquecimento. Remoção legítima é decisão do dev: aprovada, ela vai para a mensagem do commit como `Teste removido: <caminho> - <motivo>` ou `Teste reduzido: <motivo>`, e o script roda de novo com `--mensagem "<mensagem>"`.
 - **Teste verde não é pronto** quando a mudança é visível ao usuário ou depende do que o teste não exercita (configuração, cache, rota, serialização, banco real): rode o fluxo como o usuário usa (navegador, endpoint, comando real) e, se grava algo, reabra e confira que ficou gravado.
 - Registre o que foi **observado** (saída, resposta da API), não só "passou", e o que não pôde ser rodado e por quê. Verificação prevista no plano que não rodou aparece como **pendente**, nunca como feita.
 
