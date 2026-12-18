@@ -26,7 +26,7 @@ while [ $# -gt 0 ]; do
 done
 raiz="${raiz:-.}"
 [ -d "$raiz" ] || { echo "erro: '$raiz' não é uma pasta" >&2; exit 2; }
-cd "$raiz"
+cd "$raiz" || { echo "erro: não foi possível entrar em '$raiz'" >&2; exit 2; }
 git rev-parse --is-inside-work-tree >/dev/null 2>&1 || { echo "erro: '$raiz' não está num repositório git" >&2; exit 2; }
 git rev-parse --verify -q "$ref^{commit}" >/dev/null || { echo "erro: ref '$ref' não existe (repositório sem commit?)" >&2; exit 2; }
 
