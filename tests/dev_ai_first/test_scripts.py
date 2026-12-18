@@ -471,3 +471,83 @@ class InterfaceDosScripts(PastaTemporaria):
                 ref, secao = re.search(r"ver (references/\S+\.md) §(.+)$", passo).groups()
                 texto = (SKILL / ref).read_text(encoding="utf-8")
                 self.assertIn(f"## {secao}\n", texto)
+
+
+class ConferirTestes(PastaTemporaria):
+    TESTE = "import unittest\n\nclass T(unittest.TestCase):\n    def test_a(self):\n        self.assertEqual(1, 1)\n        self.assertTrue(True)\n"
+    # Montados, para o próprio repositório não reprovar no script.
+    IGNORA = "@ts-" + "ignore"
+    PULA = "@unittest." + "skip"
+
+    def git(self, *args):
+        subprocess.run(["git", "-C", str(self.pasta), *args], check=True, capture_output=True)
+
+    def commitar(self):
+        self.git("add", "-A")
+        self.git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "x")
+
+    def setUp(self):
+        super().setUp()
+        self.escrever("tests/test_a.py", self.TESTE)
+        self.escrever("app/a.ts", "export const a = 1\n")
+        self.git("init", "-q")
+        self.commitar()
+
+    def conferir(self, *args):
+        return rodar("conferir-testes.sh", str(self.pasta), *args)
+
+    def test_teste_novo_com_assercao_passa(self):
+        self.escrever("tests/test_b.py", self.TESTE)
+        r = self.conferir()
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertIn("problemas: 0", r.stdout)
+
+    def test_marcador_que_pula_teste_reprova_com_arquivo_e_linha(self):
+        self.escrever("tests/test_a.py", self.TESTE.replace("    def test_a", f"    {self.PULA}('lento')\n    def test_a"))
+        r = self.conferir()
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn(f"reprovado: tests/test_a.py:4: pula ou isola teste: {self.PULA}", r.stdout)
+
+    def test_only_em_arquivo_novo_fora_do_git_reprova(self):
+        self.escrever("src/a.test.ts", "it." + "only('x', () => { expect(1).toBe(1) })\n")
+        self.assertEqual(self.conferir().returncode, 1)
+
+    def test_supressao_sem_issue_reprova_e_com_link_passa(self):
+        self.escrever("app/a.ts", f"// {self.IGNORA}\nexport const a = 1\n")
+        r = self.conferir()
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("app/a.ts:1: suprime lint ou tipos", r.stdout)
+        self.escrever("app/a.ts", f"// {self.IGNORA} https://github.com/o/r/issues/7\nexport const a = 1\n")
+        self.assertEqual(self.conferir().returncode, 0)
+
+    def test_supressao_em_documento_nao_conta(self):
+        self.escrever("docs/lint.md", f"Não use {self.IGNORA}.\n")
+        self.assertEqual(self.conferir().returncode, 0)
+
+    def test_teste_apagado_reprova_sem_justificativa(self):
+        (self.pasta / "tests/test_a.py").unlink()
+        r = self.conferir()
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("tests/test_a.py: arquivo de teste apagado", r.stdout)
+        r = self.conferir("--mensagem", "refactor: sai o módulo\n\nTeste removido: tests/test_a.py - o módulo saiu")
+        self.assertEqual(r.returncode, 0, r.stdout)
+
+    def test_assercao_a_menos_reprova_sem_justificativa(self):
+        self.escrever("tests/test_a.py", self.TESTE.replace("        self.assertTrue(True)\n", ""))
+        r = self.conferir()
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("asserções nos testes: 1 a menos que na base", r.stdout)
+        self.assertEqual(self.conferir("--mensagem", "Teste reduzido: assertTrue(True) não provava nada").returncode, 0)
+
+    def test_base_confere_os_commits_da_branch(self):
+        self.git("branch", "-M", "main")
+        self.git("switch", "-qc", "feat/x")
+        self.escrever("tests/test_a.py", self.TESTE.replace("    def test_a", f"    {self.PULA}('x')\n    def test_a"))
+        self.commitar()
+        self.assertEqual(self.conferir().returncode, 0)
+        self.assertEqual(self.conferir("--base", "main").returncode, 1)
+
+    def test_fora_de_git_ou_ref_inexistente_e_uso_errado(self):
+        self.assertEqual(self.conferir("--base", "nao-existe").returncode, 2)
+        shutil.rmtree(self.pasta / ".git")
+        self.assertEqual(self.conferir().returncode, 2)
